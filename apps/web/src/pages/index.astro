@@ -36,49 +36,49 @@ const categoryMeta: Record<string, { count: string; blurb: string; image: string
   'custom-gifts': {
     count: '২৬টি উপহার',
     blurb: 'নাম, বিশেষ তারিখ ও নিজস্ব বার্তা খোদাই করা আজীবন স্মারক উপহার',
-    image: 'https://images.unsplash.com/photo-1513519245088-0e12902e5a38?w=700&auto=format&fit=crop&q=80',
+    image: 'https://images.unsplash.com/photo-1513519245088-0e12902e5a38?w=520&auto=format&fit=crop&q=75',
     tag: 'Custom Gifts',
   },
   'cakes-pastries': {
     count: '১৪টি ফ্লেভার',
     blurb: 'তাজা বেকড প্রিমিয়াম ডার্ক চকোলেট ট্রাফেল ও বিশেষ সেলিব্রেশন কেক',
-    image: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=700&auto=format&fit=crop&q=80',
+    image: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=520&auto=format&fit=crop&q=75',
     tag: 'Cakes & Pastries',
   },
   'mens-accessories': {
     count: '১৬টি উপহার',
     blurb: 'খাঁটি ব্রাস কাফলিংক, প্রিমিয়াম টাই-পিন ও জেনুইন লেদার ব্যান্ড',
-    image: 'https://images.unsplash.com/photo-1617038260897-41a1f14a8ca0?w=700&auto=format&fit=crop&q=80',
+    image: 'https://images.unsplash.com/photo-1617038260897-41a1f14a8ca0?w=520&auto=format&fit=crop&q=75',
     tag: "Men's Accessories",
   },
   chocolates: {
     count: '১৮টি উপহার',
     blurb: 'হাতে তৈরি খাঁটি বেলজিয়ান ট্রাফেল, ড্রাই ফ্রুটস ও রোস্টেড নাটস',
-    image: 'https://images.unsplash.com/photo-1511381939415-e44015466834?w=700&auto=format&fit=crop&q=80',
+    image: 'https://images.unsplash.com/photo-1511381939415-e44015466834?w=520&auto=format&fit=crop&q=75',
     tag: 'Chocolates',
   },
   flowers: {
     count: '২২টি উপহার',
     blurb: 'গোলাপ ও বেলির সতেজ সুবাসিত তোড়া এবং ড্রাইড ফ্লাওয়ার',
-    image: 'https://images.unsplash.com/photo-1561181286-d3fee7d55364?w=700&auto=format&fit=crop&q=80',
+    image: 'https://images.unsplash.com/photo-1561181286-d3fee7d55364?w=520&auto=format&fit=crop&q=75',
     tag: 'Flowers',
   },
   'womens-jewellery': {
     count: '১৫টি উপহার',
     blurb: 'খাঁটি পিতলের অ্যান্টিক ফিলিগ্রি, ঝুমকা ও রাজকীয় অলংকার বক্স',
-    image: 'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?w=700&auto=format&fit=crop&q=80',
+    image: 'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?w=520&auto=format&fit=crop&q=75',
     tag: "Women's Jewellery",
   },
   'combo-gift-box': {
     count: '২৮টি প্যাকেজ',
     blurb: 'ফুল, চকলেট, কেক ও চিরকুটের সমন্বয়ে ভালোবাসার কমপ্লিট প্যাকেজ',
-    image: 'https://images.unsplash.com/photo-1543257580-7269da773bf5?w=700&auto=format&fit=crop&q=80',
+    image: 'https://images.unsplash.com/photo-1543257580-7269da773bf5?w=520&auto=format&fit=crop&q=75',
     tag: 'Combo Gift Box',
   },
   others: {
     count: '১২টি উপহার',
     blurb: 'অনন্য হস্তশিল্প, পার্চমেন্ট চিরকুট ও সংগৃহীত বিশেষ উপহার সম্ভার',
-    image: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=700&auto=format&fit=crop&q=80',
+    image: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=520&auto=format&fit=crop&q=75',
     tag: 'Others',
   },
 };
@@ -197,11 +197,12 @@ const testimonials = [
     <!-- Atmospheric Vintage Photo Flatlay Background with Dried Flowers, Brass Scale, Hampers & Compass -->
     <div class="absolute inset-0 z-0">
       <img
-        src="/images/hero-vintage-bg.jpg"
+        src="/images/hero-vintage-bg.webp"
         alt="Meghpiyon — Handcrafted Sentiments, Delivered with Love"
         fetchpriority="high"
-        width="2752"
-        height="1536"
+        decoding="async"
+        width="1600"
+        height="893"
         class="w-full h-full object-cover object-center"
       />
     </div>
@@ -272,7 +273,7 @@ const testimonials = [
           const meta = categoryMeta[cat.id] ?? {
             count: 'উপহার সম্ভার',
             blurb: 'মেঘপিয়নের বিশেষ কিউরেটেড উপহার',
-            image: 'https://images.unsplash.com/photo-1543257580-7269da773bf5?w=700&auto=format&fit=crop&q=80',
+            image: 'https://images.unsplash.com/photo-1543257580-7269da773bf5?w=520&auto=format&fit=crop&q=75',
             tag: 'Curated',
           };
           return (
@@ -364,8 +365,10 @@ const testimonials = [
     <!-- Atmospheric Vintage Background -->
     <div class="absolute inset-0 z-0">
       <img
-        src="/images/special-section.jpeg"
+        src="/images/special-section.webp"
         alt=""
+        width="1600"
+        height="529"
         class="w-full h-full object-cover object-center pointer-events-none select-none"
         loading="lazy"
         decoding="async"
@@ -378,12 +381,12 @@ const testimonials = [
           <div class="absolute -inset-3 rotate-[-2deg] rounded-[4px] border border-parchment-line bg-parchment-deep/60"></div>
           <div class="relative overflow-hidden rounded-[4px] border border-parchment-line shadow-[0_30px_60px_-32px_rgba(43,27,23,0.55)]">
             <img
-              src="/images/gift.jpeg"
+              src="/images/gift.webp"
               alt="A hand-wrapped Meghpeon gift parcel tied with satin ribbon"
               loading="lazy"
               decoding="async"
-              width="2752"
-              height="1536"
+              width="1200"
+              height="670"
               class="aspect-[4/3] w-full object-cover"
             />
           </div>

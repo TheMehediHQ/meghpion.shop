@@ -7,6 +7,7 @@ export const BRAND = {
   currency: 'BDT',
   currencySymbol: '৳',
   supportPhone: '01789335268',
+  supportPhoneDisplay: '+8801789335268',
   supportEmail: 'support@meghpeon.shop',
   address: 'Dhaka, Bangladesh',
 } as const;

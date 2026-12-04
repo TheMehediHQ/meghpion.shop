@@ -175,7 +175,7 @@ const queryOrder = Astro.url.searchParams.get('order') || 'MP-17403';
               href={`tel:+88${BRAND.supportPhone}`}
               class="font-sans font-semibold text-espresso hover:text-gold-700 transition-colors"
             >
-              +88{BRAND.supportPhone}
+              {BRAND.supportPhoneDisplay}
             </a>
             <span class="text-parchment-line">|</span>
             <a

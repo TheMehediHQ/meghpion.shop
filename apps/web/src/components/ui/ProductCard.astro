@@ -19,12 +19,15 @@ interface Props {
 
 const { product } = Astro.props;
 const save = product.discountPrice ? Math.round(((product.price - product.discountPrice) / product.price) * 100) : 0;
+const cardImage = product.image.includes('images.unsplash.com')
+  ? product.image.replace(/([?&])w=\d+/, '$1w=520').replace(/([?&])q=\d+/, '$1q=75')
+  : product.image;
 ---
 
 <article class="group flex flex-col overflow-hidden rounded-[4px] border border-parchment-line bg-parchment-light shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_22px_44px_-32px_rgba(43,27,23,0.45)] transition-all duration-300 hover:-translate-y-1 hover:border-gold-500/60 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_28px_50px_-28px_rgba(43,27,23,0.5)]">
   <a href={`/product/${product.slug}`} class="relative block aspect-[4/5] overflow-hidden bg-parchment-deep">
     <img
-      src={product.image}
+      src={cardImage}
       alt={product.name}
       loading="lazy"
       decoding="async"

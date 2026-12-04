@@ -7,6 +7,7 @@ export declare const BRAND: {
     readonly currency: "BDT";
     readonly currencySymbol: "৳";
     readonly supportPhone: "01789335268";
+    readonly supportPhoneDisplay: "+8801789335268";
     readonly supportEmail: "support@meghpeon.shop";
     readonly address: "Dhaka, Bangladesh";
 };

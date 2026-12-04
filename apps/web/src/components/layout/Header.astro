@@ -28,12 +28,12 @@ const navLinks = [
         <div class="hidden items-center gap-3.5 md:flex">
           <span class="text-parchment/65">সারাদেশে ৬৪ জেলায় ডেলিভারি</span>
           <span class="h-3 w-px bg-parchment/[0.2]"></span>
-          <a href="tel:+8801700000000" class="font-sans text-[12px] tracking-wide text-parchment/85 transition-colors hover:text-gold-300">
-            +880 1700-000000
+          <a href={`tel:+88${BRAND.supportPhone}`} class="font-sans text-[12px] tracking-wide text-parchment/85 transition-colors hover:text-gold-300">
+            {BRAND.supportPhoneDisplay}
           </a>
         </div>
-        <a href="tel:+8801700000000" class="font-sans shrink-0 text-[12px] tracking-wide text-parchment/80 transition-colors hover:text-gold-300 md:hidden">
-          +880 1700-000000
+        <a href={`tel:+88${BRAND.supportPhone}`} class="font-sans shrink-0 text-[12px] tracking-wide text-parchment/80 transition-colors hover:text-gold-300 md:hidden">
+          {BRAND.supportPhoneDisplay}
         </a>
       </div>
     </Container>
@@ -51,6 +51,7 @@ const navLinks = [
             class="h-[44px] w-auto object-contain transition-transform duration-200 group-hover:scale-[1.02]"
             width="133"
             height="44"
+            decoding="async"
           />
         </a>
 
@@ -118,7 +119,7 @@ const navLinks = [
             </summary>
             <div class="absolute right-0 mt-4 w-[268px] overflow-hidden rounded-[4px] border border-gold-700/30 bg-ink shadow-2xl">
               <div class="border-b border-parchment/10 px-5 py-4">
-                <img src="/images/logo.png" alt={BRAND.name} class="h-9 w-auto object-contain" width="109" height="36" />
+                <img src="/images/logo.png" alt={BRAND.name} class="h-9 w-auto object-contain" width="109" height="36" loading="lazy" decoding="async" />
                 <p class="mt-1.5 font-bengali text-[11px] text-parchment/50">{BRAND.nameBn} — {BRAND.tagline}</p>
               </div>
               <nav class="py-2" aria-label="Mobile navigation">

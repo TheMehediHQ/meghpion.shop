@@ -1,7 +1,58 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import type { AdminProduct } from './mockData';
 import { PRODUCT_CATEGORIES } from '@meghpiyon/shared';
-import { PlusIcon, SearchIcon, EditIcon, TrashIcon, CloseIcon } from './icons';
+import { PlusIcon, SearchIcon, EditIcon, TrashIcon } from './icons';
+import { AdminModal } from './AdminModal';
+
+const DEFAULT_PRODUCT_IMAGE =
+  'https://images.unsplash.com/photo-1549465220-1a8b9238cd48?w=600&auto=format&fit=crop&q=80';
+
+/**
+ * Resizes and compresses a selected product image in the browser (max 1000px, WebP)
+ * so uploaded images store directly without external object storage setup.
+ */
+async function compressImageToDataUrl(file: File): Promise<{ dataUrl: string; sizeKb: number }> {
+  if (!file.type.startsWith('image/')) {
+    throw new Error('শুধুমাত্র ছবি ফাইল (JPG, PNG, WebP) আপলোড করা যাবে।');
+  }
+  if (file.size > 15 * 1024 * 1024) {
+    throw new Error('ছবির সাইজ ১৫ MB-এর কম হতে হবে।');
+  }
+
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('ছবিটি পড়া যায়নি।'));
+      el.src = objectUrl;
+    });
+
+    const maxDim = 1000;
+    const scale = Math.min(1, maxDim / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+    const width = Math.max(1, Math.round((img.naturalWidth || 800) * scale));
+    const height = Math.max(1, Math.round((img.naturalHeight || 800) * scale));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      throw new Error('ব্রাউজারে ছবি প্রসেস করা যায়নি।');
+    }
+    ctx.drawImage(img, 0, 0, width, height);
+
+    let dataUrl = canvas.toDataURL('image/webp', 0.82);
+    if (!dataUrl.startsWith('data:image/webp')) {
+      dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+    }
+
+    const sizeKb = Math.max(1, Math.round((dataUrl.length * 3) / 4 / 1024));
+    return { dataUrl, sizeKb };
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
 
 interface ProductsViewProps {
   products: AdminProduct[];
@@ -24,6 +75,10 @@ export function ProductsView({
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [stockFilter, setStockFilter] = useState('all');
   const [editingProduct, setEditingProduct] = useState<AdminProduct | null>(null);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [imageError, setImageError] = useState<string | null>(null);
+  const [uploadedInfo, setUploadedInfo] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Form states
   const [formData, setFormData] = useState<Partial<AdminProduct>>({
@@ -34,7 +89,7 @@ export function ProductsView({
     discountPrice: undefined,
     stock: 10,
     category: 'custom-gifts',
-    image: 'https://images.unsplash.com/photo-1549465220-1a8b9238cd48?w=600&auto=format&fit=crop&q=80',
+    image: DEFAULT_PRODUCT_IMAGE,
     tags: ['Curated', 'New'],
     isFeatured: false,
     isAvailable: true,
@@ -44,6 +99,8 @@ export function ProductsView({
 
   const openAddModal = () => {
     setEditingProduct(null);
+    setImageError(null);
+    setUploadedInfo(null);
     setFormData({
       name: '',
       nameBn: '',
@@ -52,7 +109,7 @@ export function ProductsView({
       discountPrice: undefined,
       stock: 15,
       category: 'custom-gifts',
-      image: 'https://images.unsplash.com/photo-1549465220-1a8b9238cd48?w=600&auto=format&fit=crop&q=80',
+      image: DEFAULT_PRODUCT_IMAGE,
       tags: ['Curated'],
       isFeatured: false,
       isAvailable: true,
@@ -64,6 +121,8 @@ export function ProductsView({
 
   const openEditModal = (product: AdminProduct) => {
     setEditingProduct(product);
+    setImageError(null);
+    setUploadedInfo(null);
     setFormData({ ...product });
     setIsAddModalOpen(true);
   };
@@ -71,6 +130,26 @@ export function ProductsView({
   const closeModal = () => {
     setIsAddModalOpen(false);
     setEditingProduct(null);
+    setImageError(null);
+    setUploadedInfo(null);
+  };
+
+  const handleSelectedFile = async (file?: File | null) => {
+    if (!file) return;
+    setUploadingImage(true);
+    setImageError(null);
+    try {
+      const { dataUrl, sizeKb } = await compressImageToDataUrl(file);
+      setFormData((prev) => ({ ...prev, image: dataUrl }));
+      setUploadedInfo(`${file.name} (${sizeKb} KB WebP)`);
+    } catch (err) {
+      setImageError(err instanceof Error ? err.message : 'ছবি আপলোড ব্যর্থ হয়েছে।');
+    } finally {
+      setUploadingImage(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
   };
 
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -319,22 +398,13 @@ export function ProductsView({
       </div>
 
       {/* Add / Edit Product Modal */}
-      {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink-deep/65 backdrop-blur-sm overflow-y-auto">
-          <div className="bg-parchment-light rounded-[4px] shadow-2xl border border-parchment-line w-full max-w-2xl my-8 p-6 space-y-5">
-            <div className="flex items-center justify-between border-b border-parchment-line pb-3">
-              <h3 className="font-display text-lg font-semibold text-espresso">
-                {editingProduct ? 'Edit Gift Item' : 'Add New Gift Product'}
-              </h3>
-              <button
-                onClick={closeModal}
-                className="p-1 rounded-[3px] text-clay hover:text-espresso hover:bg-parchment-deep"
-              >
-                <CloseIcon />
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+      <AdminModal
+        isOpen={isAddModalOpen}
+        onClose={closeModal}
+        title={editingProduct ? 'Edit Gift Item' : 'Add New Gift Product'}
+        maxWidthClass="max-w-2xl"
+      >
+        <form onSubmit={handleSubmit} className="space-y-4 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1">
                   <label className="block font-semibold text-espresso">
@@ -434,24 +504,71 @@ export function ProductsView({
                 </div>
               </div>
 
-              <div className="space-y-1">
-                <label className="block font-semibold text-espresso">Image URL</label>
-                <div className="flex gap-2">
-                  <input
-                    type="url"
-                    value={formData.image || ''}
-                    onChange={(e) => setFormData({ ...formData, image: e.target.value })}
-                    placeholder="https://images.unsplash.com/..."
-                    className="w-full px-3 py-2 bg-parchment-50 border border-parchment-border rounded-[3px] text-espresso focus:outline-none focus:border-gold-600 focus:ring-1 focus:ring-gold-500/40"
-                  />
-                  {formData.image && (
+              <div className="space-y-2">
+                <label className="block font-semibold text-espresso">Product Image *</label>
+
+                <div
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    handleSelectedFile(e.dataTransfer.files?.[0]);
+                  }}
+                  className="flex flex-col sm:flex-row items-center gap-3 rounded-[4px] border border-dashed border-gold-500/60 bg-parchment-50 p-3"
+                >
+                  {formData.image ? (
                     <img
                       src={formData.image}
                       alt="Preview"
-                      className="w-10 h-10 object-cover rounded-[3px] border border-parchment-line flex-shrink-0"
+                      className="h-16 w-16 shrink-0 rounded-[3px] border border-parchment-line object-cover bg-white"
                     />
+                  ) : (
+                    <div className="grid h-16 w-16 shrink-0 place-items-center rounded-[3px] border border-parchment-line bg-parchment-deep text-[10px] text-clay">
+                      No Image
+                    </div>
                   )}
+
+                  <div className="flex-1 w-full space-y-1.5 text-center sm:text-left">
+                    <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                      <label className="cursor-pointer inline-flex items-center gap-1.5 rounded-[3px] bg-ink px-3 py-1.5 text-[11px] font-semibold text-parchment border border-gold-500/40 hover:bg-burgundy-dark transition-colors">
+                        <span>{uploadingImage ? 'প্রসেস হচ্ছে...' : 'ছবি আপলোড করুন (Device)'}</span>
+                        <input
+                          ref={fileInputRef}
+                          type="file"
+                          accept="image/*"
+                          disabled={uploadingImage}
+                          onChange={(e) => handleSelectedFile(e.target.files?.[0])}
+                          className="sr-only"
+                        />
+                      </label>
+
+                      {formData.image && formData.image !== DEFAULT_PRODUCT_IMAGE && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setFormData((prev) => ({ ...prev, image: DEFAULT_PRODUCT_IMAGE }));
+                            setUploadedInfo(null);
+                            setImageError(null);
+                          }}
+                          className="px-2.5 py-1.5 rounded-[3px] border border-parchment-border text-[11px] font-medium text-clay hover:text-espresso hover:bg-parchment-deep"
+                        >
+                          রিসেট
+                        </button>
+                      )}
+                    </div>
+
+                    <p className="text-[10px] text-clay">
+                      {uploadedInfo
+                        ? `আপলোড হয়েছে: ${uploadedInfo}`
+                        : formData.image?.startsWith('data:')
+                        ? 'সরাসরি আপলোডকৃত ছবি সেট করা আছে।'
+                        : 'ফোন বা কম্পিউটার থেকে JPG/PNG/WebP ছবি সিলেক্ট বা ড্র্যাগ করুন (অটো-অপ্টিমাইজ হবে)।'}
+                    </p>
+                  </div>
                 </div>
+
+                {imageError && (
+                  <p className="text-[11px] font-medium text-crimson-700">{imageError}</p>
+                )}
               </div>
 
               <div className="space-y-1">
@@ -510,15 +627,14 @@ export function ProductsView({
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-ink hover:bg-burgundy-dark text-parchment border border-gold-500/40 rounded-[3px] font-semibold shadow-sm transition-colors"
+                  disabled={uploadingImage}
+                  className="px-5 py-2 bg-ink hover:bg-burgundy-dark text-parchment border border-gold-500/40 rounded-[3px] font-semibold shadow-sm transition-colors disabled:opacity-60"
                 >
-                  {editingProduct ? 'Update Product' : 'Save Product'}
+                  {uploadingImage ? 'Uploading Image...' : editingProduct ? 'Update Product' : 'Save Product'}
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </AdminModal>
     </div>
   );
 }

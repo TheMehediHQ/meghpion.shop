@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { createStaffApi, deleteStaffApi, fetchStaffApi, resetStaffPasswordApi } from '../../lib/api';
-import { PlusIcon, TrashIcon, CloseIcon } from './icons';
+import { PlusIcon, TrashIcon } from './icons';
+import { AdminModal } from './AdminModal';
 
 interface StaffMember {
   id: string;
@@ -207,98 +208,83 @@ export function EmployeesView({ currentUserId }: EmployeesViewProps) {
         </div>
       )}
 
-      {resetTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink-deep/65 backdrop-blur-sm">
-          <div className="bg-parchment-light rounded-[4px] shadow-2xl border border-parchment-line w-full max-w-sm p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-parchment-line pb-3">
-              <div>
-                <h3 className="font-display text-lg font-semibold text-espresso">Reset Staff Password</h3>
-                <p className="text-[11px] text-clay">{resetTarget.name} ({resetTarget.email})</p>
-              </div>
+      <AdminModal
+        isOpen={Boolean(resetTarget)}
+        onClose={() => setResetTarget(null)}
+        title="Reset Staff Password"
+        subtitle={resetTarget ? `${resetTarget.name} (${resetTarget.email})` : undefined}
+        maxWidthClass="max-w-sm"
+      >
+        {resetTarget && (
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setSubmitting(true);
+              setError(null);
+              try {
+                await resetStaffPasswordApi(resetTarget.id, resetPasswordVal);
+                setResetSuccessMsg(`Password updated for ${resetTarget.name} (${resetTarget.email})`);
+                setResetTarget(null);
+                setResetPasswordVal('');
+                setTimeout(() => setResetSuccessMsg(null), 4000);
+              } catch (err: unknown) {
+                setError(err instanceof Error ? err.message : 'Failed to reset password');
+              } finally {
+                setSubmitting(false);
+              }
+            }}
+            className="space-y-4 text-xs"
+          >
+            <div className="space-y-1">
+              <label className="block font-semibold text-espresso">New Password (Min 6 chars) *</label>
+              <input
+                type="password"
+                required
+                minLength={6}
+                value={resetPasswordVal}
+                onChange={(e) => setResetPasswordVal(e.target.value)}
+                placeholder="Enter new password..."
+                className="w-full px-3 py-2 bg-parchment-50 border border-parchment-border rounded-[3px] text-espresso focus:outline-none focus:border-gold-600"
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-parchment-line">
               <button
+                type="button"
                 onClick={() => setResetTarget(null)}
-                className="p-1 rounded-[3px] text-clay hover:text-espresso hover:bg-parchment-deep"
+                className="px-4 py-2 text-clay hover:text-espresso rounded-[3px]"
               >
-                <CloseIcon />
+                Cancel
               </button>
-            </div>
-
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                setSubmitting(true);
-                setError(null);
-                try {
-                  await resetStaffPasswordApi(resetTarget.id, resetPasswordVal);
-                  setResetSuccessMsg(`Password updated for ${resetTarget.name} (${resetTarget.email})`);
-                  setResetTarget(null);
-                  setResetPasswordVal('');
-                  setTimeout(() => setResetSuccessMsg(null), 4000);
-                } catch (err: unknown) {
-                  setError(err instanceof Error ? err.message : 'Failed to reset password');
-                } finally {
-                  setSubmitting(false);
-                }
-              }}
-              className="space-y-4 text-xs"
-            >
-              <div className="space-y-1">
-                <label className="block font-semibold text-espresso">New Password (Min 6 chars) *</label>
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  value={resetPasswordVal}
-                  onChange={(e) => setResetPasswordVal(e.target.value)}
-                  placeholder="Enter new password..."
-                  className="w-full px-3 py-2 bg-parchment-50 border border-parchment-border rounded-[3px] text-espresso focus:outline-none focus:border-gold-600"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2 border-t border-parchment-line">
-                <button
-                  type="button"
-                  onClick={() => setResetTarget(null)}
-                  className="px-4 py-2 text-clay hover:text-espresso rounded-[3px]"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="px-4 py-2 bg-ink hover:bg-burgundy-dark text-parchment border border-gold-500/40 rounded-[3px] font-semibold disabled:opacity-60"
-                >
-                  {submitting ? 'Saving...' : 'Update Password'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink-deep/65 backdrop-blur-sm">
-          <div className="bg-parchment-light rounded-[4px] shadow-2xl border border-parchment-line w-full max-w-md p-6 space-y-5">
-            <div className="flex items-center justify-between border-b border-parchment-line pb-3">
-              <h3 className="font-display text-lg font-semibold text-espresso">Add Staff Account</h3>
               <button
-                onClick={() => {
-                  setModalError(null);
-                  setIsModalOpen(false);
-                }}
-                className="p-1 rounded-[3px] text-clay hover:text-espresso hover:bg-parchment-deep"
+                type="submit"
+                disabled={submitting}
+                className="px-4 py-2 bg-ink hover:bg-burgundy-dark text-parchment border border-gold-500/40 rounded-[3px] font-semibold disabled:opacity-60"
               >
-                <CloseIcon />
+                {submitting ? 'Saving...' : 'Update Password'}
               </button>
             </div>
+          </form>
+        )}
+      </AdminModal>
 
-            {modalError && (
-              <div className="p-3 text-xs rounded-[3px] bg-crimson-50 border border-crimson-300 text-crimson-700">
-                {modalError}
-              </div>
-            )}
+      <AdminModal
+        isOpen={isModalOpen}
+        onClose={() => {
+          setModalError(null);
+          setIsModalOpen(false);
+        }}
+        title="Add Staff Account"
+        maxWidthClass="max-w-md"
+      >
+        <div className="space-y-4">
+          {modalError && (
+            <div className="p-3 text-xs rounded-[3px] bg-crimson-50 border border-crimson-300 text-crimson-700">
+              {modalError}
+            </div>
+          )}
 
-            <form onSubmit={handleCreate} className="space-y-3.5 text-xs">
+          <form onSubmit={handleCreate} className="space-y-3.5 text-xs">
               <div className="space-y-1">
                 <label className="block font-semibold text-espresso">Full Name *</label>
                 <input
@@ -380,9 +366,8 @@ export function EmployeesView({ currentUserId }: EmployeesViewProps) {
                 </button>
               </div>
             </form>
-          </div>
         </div>
-      )}
+      </AdminModal>
     </div>
   );
 }

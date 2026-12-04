@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import type { AdminOrder } from './mockData';
 import { ORDER_STATUSES, PAYMENT_STATUSES } from '@meghpiyon/shared';
-import { SearchIcon, EyeIcon, CloseIcon, CheckCircleIcon } from './icons';
+import { SearchIcon, EyeIcon, CheckCircleIcon } from './icons';
+import { AdminModal } from './AdminModal';
 
 interface OrdersViewProps {
   orders: AdminOrder[];
@@ -237,29 +238,16 @@ export function OrdersView({
       </div>
 
       {/* Order Details Modal */}
-      {selectedOrderModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink-deep/65 backdrop-blur-sm overflow-y-auto">
-          <div className="bg-parchment-light rounded-[4px] shadow-2xl border border-parchment-line w-full max-w-2xl my-8 p-6 space-y-6">
-            <div className="flex items-center justify-between border-b border-parchment-line pb-3">
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-gold-700">
-                  Order Details
-                </span>
-                <h3 className="font-display text-xl font-semibold text-espresso">
-                  {selectedOrderModal.orderNumber}
-                </h3>
-                <span className="text-[11px] text-clay">
-                  Placed on {selectedOrderModal.createdAt}
-                </span>
-              </div>
-              <button
-                onClick={() => setSelectedOrderModal(null)}
-                className="p-1 rounded-[3px] text-clay hover:text-espresso hover:bg-parchment-deep"
-              >
-                <CloseIcon />
-              </button>
-            </div>
-
+      <AdminModal
+        isOpen={Boolean(selectedOrderModal)}
+        onClose={() => setSelectedOrderModal(null)}
+        eyebrow="Order Details"
+        title={selectedOrderModal?.orderNumber || ''}
+        subtitle={selectedOrderModal ? `Placed on ${selectedOrderModal.createdAt}` : undefined}
+        maxWidthClass="max-w-2xl"
+      >
+        {selectedOrderModal && (
+          <div className="space-y-6">
             {/* Quick Status Bar */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-parchment-deep/50 p-4 rounded-[3px] border border-parchment-line text-xs">
               <div>
@@ -348,7 +336,8 @@ export function OrdersView({
               <span className="font-semibold text-espresso uppercase tracking-wider text-[10px]">
                 Ordered Items
               </span>
-              <table className="w-full text-left border border-parchment-line rounded-[3px] overflow-hidden">
+              <div className="overflow-x-auto border border-parchment-line rounded-[3px]">
+                <table className="w-full min-w-[420px] text-left">
                 <thead className="bg-parchment-deep/70 text-espresso border-b border-parchment-line text-[10px]">
                   <tr>
                     <th className="py-2 px-3">Item</th>
@@ -382,6 +371,7 @@ export function OrdersView({
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
 
             {/* Financial Summary */}
@@ -412,7 +402,7 @@ export function OrdersView({
               </div>
             </div>
 
-            <div className="flex justify-between items-center pt-2">
+            <div className="flex flex-wrap justify-between items-center gap-2 pt-2">
               <button
                 onClick={() => window.print()}
                 className="px-3.5 py-1.5 border border-parchment-border rounded-[3px] text-xs font-semibold text-espresso hover:bg-parchment-deep transition-colors"
@@ -427,8 +417,8 @@ export function OrdersView({
               </button>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </AdminModal>
     </div>
   );
 }

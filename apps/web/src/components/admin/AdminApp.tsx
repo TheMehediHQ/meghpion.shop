@@ -29,6 +29,7 @@ import { OrdersView } from './OrdersView';
 import { CustomersView } from './CustomersView';
 import { EmployeesView } from './EmployeesView';
 import { SettingsView } from './SettingsView';
+import { AdminModal } from './AdminModal';
 import {
   LayoutDashboardIcon,
   PackageIcon,
@@ -286,11 +287,11 @@ export function AdminApp() {
   const isAdmin = user.role === 'admin';
 
   return (
-    <div className="min-h-screen bg-parchment paper-grain flex flex-col md:flex-row antialiased text-espresso">
+    <div className="min-h-screen md:h-screen md:overflow-hidden bg-parchment paper-grain flex flex-col md:flex-row antialiased text-espresso">
       {/* Sidebar Navigation */}
-      <aside className="w-full md:w-64 bg-ink-deep text-parchment/80 flex-shrink-0 flex flex-col border-r border-gold-500/20">
+      <aside className="w-full md:w-64 md:h-full md:overflow-y-auto bg-ink-deep text-parchment/80 flex-shrink-0 flex flex-col border-b md:border-b-0 md:border-r border-gold-500/20">
         {/* Brand header */}
-        <div className="p-5 border-b border-parchment/10 flex items-center justify-between">
+        <div className="h-16 shrink-0 px-5 border-b border-parchment/10 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-full border border-gold-400/50 bg-gradient-to-br from-crimson-600 to-ink text-gold-200 flex items-center justify-center font-display font-bold text-base shadow">
               M
@@ -447,9 +448,9 @@ export function AdminApp() {
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-y-auto">
+      <div className="flex-1 flex flex-col min-w-0 min-h-0 md:overflow-y-auto">
         {/* Top Navbar */}
-        <header className="bg-parchment-light border-b border-parchment-line px-6 py-3.5 flex items-center justify-between sticky top-0 z-30 shadow-sm">
+        <header className="h-16 shrink-0 bg-parchment-light border-b border-parchment-line px-6 flex items-center justify-between sticky top-0 z-30 shadow-sm">
           <div className="flex items-center gap-2">
             <span className="text-clay text-xs uppercase tracking-[0.16em]">Admin /</span>
             <h1 className="font-display text-base font-semibold text-espresso capitalize tracking-tight">
@@ -530,99 +531,90 @@ export function AdminApp() {
       </div>
 
       {/* Change Own Password Modal (Available to both Admin & Employee) */}
-      {isPasswordModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink-deep/65 backdrop-blur-sm">
-          <div className="bg-parchment-light rounded-[4px] shadow-2xl border border-parchment-line w-full max-w-sm p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-parchment-line pb-3">
-              <div>
-                <h3 className="font-display text-lg font-semibold text-espresso">Change My Password</h3>
-                <p className="text-[11px] text-clay">{user.email}</p>
-              </div>
-              <button
-                onClick={() => setIsPasswordModalOpen(false)}
-                className="p-1 rounded-[3px] text-clay hover:text-espresso hover:bg-parchment-deep text-xs"
-              >
-                ✕
-              </button>
+      <AdminModal
+        isOpen={isPasswordModalOpen}
+        onClose={() => setIsPasswordModalOpen(false)}
+        title="Change My Password"
+        subtitle={user.email}
+        maxWidthClass="max-w-sm"
+      >
+        <div className="space-y-4">
+          {pwdMsg && (
+            <div
+              className={`p-3 text-xs rounded-[3px] border ${
+                pwdMsg.type === 'ok'
+                  ? 'bg-gold-50 border-gold-500/50 text-espresso'
+                  : 'bg-crimson-50 border-crimson-300 text-crimson-700'
+              }`}
+            >
+              {pwdMsg.text}
+            </div>
+          )}
+
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setPwdSaving(true);
+              setPwdMsg(null);
+              try {
+                await changePasswordApi(currentPwd, newPwd);
+                setPwdMsg({ type: 'ok', text: 'Password updated successfully!' });
+                setCurrentPwd('');
+                setNewPwd('');
+              } catch (err: unknown) {
+                setPwdMsg({
+                  type: 'err',
+                  text: err instanceof Error ? err.message : 'Failed to change password',
+                });
+              } finally {
+                setPwdSaving(false);
+              }
+            }}
+            className="space-y-3.5 text-xs"
+          >
+            <div className="space-y-1">
+              <label className="block font-semibold text-espresso">Current Password *</label>
+              <input
+                type="password"
+                required
+                minLength={6}
+                value={currentPwd}
+                onChange={(e) => setCurrentPwd(e.target.value)}
+                className="w-full px-3 py-2 bg-parchment-50 border border-parchment-border rounded-[3px] text-espresso focus:outline-none focus:border-gold-600"
+              />
             </div>
 
-            {pwdMsg && (
-              <div
-                className={`p-3 text-xs rounded-[3px] border ${
-                  pwdMsg.type === 'ok'
-                    ? 'bg-gold-50 border-gold-500/50 text-espresso'
-                    : 'bg-crimson-50 border-crimson-300 text-crimson-700'
-                }`}
+            <div className="space-y-1">
+              <label className="block font-semibold text-espresso">New Password (Min 6 chars) *</label>
+              <input
+                type="password"
+                required
+                minLength={6}
+                value={newPwd}
+                onChange={(e) => setNewPwd(e.target.value)}
+                className="w-full px-3 py-2 bg-parchment-50 border border-parchment-border rounded-[3px] text-espresso focus:outline-none focus:border-gold-600"
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-parchment-line">
+              <button
+                type="button"
+                onClick={() => setIsPasswordModalOpen(false)}
+                className="px-4 py-2 text-clay hover:text-espresso rounded-[3px]"
               >
-                {pwdMsg.text}
-              </div>
-            )}
-
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                setPwdSaving(true);
-                setPwdMsg(null);
-                try {
-                  await changePasswordApi(currentPwd, newPwd);
-                  setPwdMsg({ type: 'ok', text: 'Password updated successfully!' });
-                  setCurrentPwd('');
-                  setNewPwd('');
-                } catch (err: unknown) {
-                  setPwdMsg({
-                    type: 'err',
-                    text: err instanceof Error ? err.message : 'Failed to change password',
-                  });
-                } finally {
-                  setPwdSaving(false);
-                }
-              }}
-              className="space-y-3.5 text-xs"
-            >
-              <div className="space-y-1">
-                <label className="block font-semibold text-espresso">Current Password *</label>
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  value={currentPwd}
-                  onChange={(e) => setCurrentPwd(e.target.value)}
-                  className="w-full px-3 py-2 bg-parchment-50 border border-parchment-border rounded-[3px] text-espresso focus:outline-none focus:border-gold-600"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="block font-semibold text-espresso">New Password (Min 6 chars) *</label>
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  value={newPwd}
-                  onChange={(e) => setNewPwd(e.target.value)}
-                  className="w-full px-3 py-2 bg-parchment-50 border border-parchment-border rounded-[3px] text-espresso focus:outline-none focus:border-gold-600"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2 border-t border-parchment-line">
-                <button
-                  type="button"
-                  onClick={() => setIsPasswordModalOpen(false)}
-                  className="px-4 py-2 text-clay hover:text-espresso rounded-[3px]"
-                >
-                  Close
-                </button>
-                <button
-                  type="submit"
-                  disabled={pwdSaving}
-                  className="px-4 py-2 bg-ink hover:bg-burgundy-dark text-parchment border border-gold-500/40 rounded-[3px] font-semibold disabled:opacity-60"
-                >
-                  {pwdSaving ? 'Updating...' : 'Update Password'}
-                </button>
-              </div>
-            </form>
-          </div>
+                Close
+              </button>
+              <button
+                type="submit"
+                disabled={pwdSaving}
+                className="px-4 py-2 bg-ink hover:bg-burgundy-dark text-parchment border border-gold-500/40 rounded-[3px] font-semibold disabled:opacity-60"
+              >
+                {pwdSaving ? 'Updating...' : 'Update Password'}
+              </button>
+            </div>
+          </form>
         </div>
-      )}
+      </AdminModal>
     </div>
   );
 }

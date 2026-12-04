@@ -42,13 +42,13 @@ const navLinks = [
   <!-- Main navigation -->
   <div class="bg-ink/95 backdrop-blur-md">
     <Container size="lg">
-      <div class="flex h-[76px] items-center justify-between gap-6">
+      <div class="flex h-[68px] sm:h-[76px] items-center justify-between gap-2 sm:gap-6">
         <!-- Brand lockup -->
         <a href="/" class="group flex shrink-0 items-center" aria-label={`${BRAND.name} — home`}>
           <img
             src="/images/logo.png"
             alt={`${BRAND.name}.shop`}
-            class="h-[44px] w-auto object-contain transition-transform duration-200 group-hover:scale-[1.02]"
+            class="h-[34px] sm:h-[44px] w-auto object-contain transition-transform duration-200 group-hover:scale-[1.02]"
             width="133"
             height="44"
             decoding="async"
@@ -76,7 +76,7 @@ const navLinks = [
         </nav>
 
         <!-- Actions -->
-        <div class="flex items-center gap-1.5 sm:gap-2.5">
+        <div class="flex items-center gap-1 sm:gap-2.5">
           <button
             id="nav-install-app-btn"
             type="button"
@@ -113,13 +113,13 @@ const navLinks = [
 
           <a
             href="/cart"
-            class="ml-0.5 inline-flex items-center gap-2 rounded-full border border-gold-500/40 px-3 py-2 text-gold-200 transition-colors hover:border-gold-400 hover:bg-white/5"
+            class="ml-0.5 inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-gold-500/40 px-2.5 py-1.5 sm:px-3 sm:py-2 text-gold-200 transition-colors hover:border-gold-400 hover:bg-white/5"
             aria-label="Shopping bag"
           >
-            <svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg class="h-[17px] w-[17px] sm:h-[18px] sm:w-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M6 8h12l1 12H5L6 8zm3 0V6a3 3 0 016 0v2" />
             </svg>
-            <span class="text-[11px] font-semibold uppercase tracking-[0.12em]">Bag</span>
+            <span class="hidden sm:inline text-[11px] font-semibold uppercase tracking-[0.12em]">Bag</span>
             <span id="nav-bag-count" class="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-gold-400 px-1 text-[10px] font-bold text-ink-deep">0</span>
           </a>
 
@@ -144,6 +144,18 @@ const navLinks = [
                     {link.label}
                   </a>
                 ))}
+                <a
+                  href="/my-orders"
+                  class="block px-5 py-2.5 text-[11.5px] font-medium uppercase tracking-[0.16em] text-parchment/80 transition-colors hover:bg-white/5 hover:text-gold-200"
+                >
+                  My Orders
+                </a>
+                <a
+                  href="/login"
+                  class="block px-5 py-2.5 text-[11.5px] font-medium uppercase tracking-[0.16em] text-parchment/80 transition-colors hover:bg-white/5 hover:text-gold-200"
+                >
+                  Account / Sign In
+                </a>
               </nav>
               <div class="border-t border-parchment/10 px-5 py-4 space-y-3">
                 <button

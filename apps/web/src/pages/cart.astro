@@ -72,7 +72,7 @@ import { BRAND } from '@meghpiyon/shared';
             </div>
             <div class="flex justify-between text-clay">
               <span>Estimated Delivery (Dhaka)</span>
-              <span class="font-medium text-espresso">{BRAND.currencySymbol}80</span>
+              <span id="cartDeliveryFee" class="font-medium text-espresso">{BRAND.currencySymbol}60</span>
             </div>
             <div class="pt-3 border-t border-parchment-line flex justify-between text-base font-bold text-espresso">
               <span>Total Amount</span>
@@ -98,10 +98,16 @@ import { BRAND } from '@meghpiyon/shared';
   </div>
 
   <script>
+    import { calculateDeliveryFee, DELIVERY_DEFAULTS } from '@meghpiyon/shared';
+    import { fetchStoreSettingsApi } from '../lib/api';
     import { getCart, updateCartQuantity, removeFromCart } from '../lib/cart';
 
-    const DELIVERY_FEE = 80;
-    const GIFT_WRAP_FEE = 100;
+    let rateConfig = {
+      deliveryFeeDhaka: DELIVERY_DEFAULTS.insideDhakaFee,
+      deliveryFeeOutside: DELIVERY_DEFAULTS.outsideDhakaFee,
+      freeDeliveryThreshold: DELIVERY_DEFAULTS.freeDeliveryThreshold,
+      giftWrapFee: DELIVERY_DEFAULTS.giftWrapFee,
+    };
 
     function renderCart() {
       const items = getCart();
@@ -110,6 +116,7 @@ import { BRAND } from '@meghpiyon/shared';
       const itemsList = document.getElementById('cartItemsList');
       const subtotalEl = document.getElementById('cartSubtotal');
       const giftWrapEl = document.getElementById('cartGiftWrapFee');
+      const deliveryEl = document.getElementById('cartDeliveryFee');
       const totalEl = document.getElementById('cartTotal');
 
       if (!emptyState || !cartGrid || !itemsList) return;
@@ -141,10 +148,10 @@ import { BRAND } from '@meghpiyon/shared';
             <div class="flex sm:flex-col items-center sm:items-end justify-between gap-2">
               <span class="text-base font-bold text-espresso">৳${(item.price * item.quantity).toLocaleString('en-US')}</span>
               <div class="flex items-center gap-2">
-                <button type="button" data-action="dec" data-id="${item.productId}" class="w-6 h-6 border border-parchment-line rounded text-xs font-bold hover:bg-parchment-deep">-</button>
-                <span class="text-xs font-semibold text-espresso w-5 text-center">${item.quantity}</span>
-                <button type="button" data-action="inc" data-id="${item.productId}" class="w-6 h-6 border border-parchment-line rounded text-xs font-bold hover:bg-parchment-deep">+</button>
-                <button type="button" data-action="remove" data-id="${item.productId}" class="ml-2 text-[11px] text-red-600 hover:underline">Remove</button>
+                <button type="button" data-action="dec" data-id="${item.productId}" class="w-8 h-8 border border-parchment-line rounded text-sm font-bold hover:bg-parchment-deep">-</button>
+                <span class="text-xs font-semibold text-espresso w-6 text-center">${item.quantity}</span>
+                <button type="button" data-action="inc" data-id="${item.productId}" class="w-8 h-8 border border-parchment-line rounded text-sm font-bold hover:bg-parchment-deep">+</button>
+                <button type="button" data-action="remove" data-id="${item.productId}" class="ml-2 px-2 py-1 text-[11px] text-red-600 hover:underline">Remove</button>
               </div>
             </div>
           </div>
@@ -153,10 +160,12 @@ import { BRAND } from '@meghpiyon/shared';
         .join('');
 
       const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-      const total = subtotal + GIFT_WRAP_FEE + DELIVERY_FEE;
+      const deliveryFee = calculateDeliveryFee('Dhaka', subtotal, rateConfig);
+      const total = subtotal + rateConfig.giftWrapFee + deliveryFee;
 
       if (subtotalEl) subtotalEl.textContent = '৳' + subtotal.toLocaleString('en-US');
-      if (giftWrapEl) giftWrapEl.textContent = '৳' + GIFT_WRAP_FEE;
+      if (giftWrapEl) giftWrapEl.textContent = '৳' + rateConfig.giftWrapFee;
+      if (deliveryEl) deliveryEl.textContent = deliveryFee === 0 ? 'ফ্রি (৳0)' : `৳${deliveryFee}`;
       if (totalEl) totalEl.textContent = '৳' + total.toLocaleString('en-US');
 
       itemsList.querySelectorAll('button[data-action]').forEach((btn) => {
@@ -173,14 +182,26 @@ import { BRAND } from '@meghpiyon/shared';
     }
 
     renderCart();
+    fetchStoreSettingsApi().then((settings) => {
+      if (settings) {
+        rateConfig = {
+          deliveryFeeDhaka: Number(settings.deliveryFeeDhaka ?? rateConfig.deliveryFeeDhaka),
+          deliveryFeeOutside: Number(settings.deliveryFeeOutside ?? rateConfig.deliveryFeeOutside),
+          freeDeliveryThreshold: Number(settings.freeDeliveryThreshold ?? rateConfig.freeDeliveryThreshold),
+          giftWrapFee: Number(settings.giftWrapFee ?? rateConfig.giftWrapFee),
+        };
+        renderCart();
+      }
+    });
 
     const checkoutBtn = document.getElementById('proceedCheckoutBtn');
     checkoutBtn?.addEventListener('click', () => {
       const items = getCart();
       const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+      const deliveryFee = calculateDeliveryFee('Dhaka', subtotal, rateConfig);
       if (typeof window !== 'undefined' && typeof (window as any).fbq === 'function') {
         (window as any).fbq('track', 'InitiateCheckout', {
-          value: subtotal + GIFT_WRAP_FEE + DELIVERY_FEE,
+          value: subtotal + rateConfig.giftWrapFee + deliveryFee,
           currency: 'BDT',
           num_items: items.reduce((sum, item) => sum + item.quantity, 0),
         });

@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { UserModel } from '../models/user.model.js';
+import { OrderModel } from '../models/order.model.js';
 import { sendError, sendSuccess } from '../utils/apiResponse.js';
 import { hashPassword, signJwt, verifyPassword } from '../utils/auth.js';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware.js';
@@ -295,6 +296,95 @@ export class AuthController {
     } catch (err) {
       console.error('Reset staff password error:', err);
       sendError(res, 500, 'Failed to reset staff password', undefined, 'PASSWORD_RESET_ERROR');
+    }
+  }
+
+  /** Admin / staff: aggregated real customers from registered users and MongoDB orders. */
+  public static async listCustomers(_req: AuthenticatedRequest, res: Response): Promise<void> {
+    try {
+      const [registeredCustomers, orders] = await Promise.all([
+        UserModel.find({ role: 'customer' }).select('-passwordHash').sort({ createdAt: -1 }).lean(),
+        OrderModel.find().sort({ createdAt: -1 }).lean(),
+      ]);
+
+      const customerMap = new Map<
+        string,
+        {
+          id: string;
+          name: string;
+          phone: string;
+          email: string;
+          division: string;
+          totalOrders: number;
+          totalSpent: number;
+          joinedAt: string;
+          status: 'active' | 'inactive';
+        }
+      >();
+
+      const phoneToKey = new Map<string, string>();
+      const userIdToKey = new Map<string, string>();
+
+      for (const u of registeredCustomers) {
+        const key = String(u._id);
+        customerMap.set(key, {
+          id: key,
+          name: u.name,
+          phone: u.phone || '',
+          email: u.email || '',
+          division: 'Dhaka',
+          totalOrders: 0,
+          totalSpent: 0,
+          joinedAt: u.createdAt ? new Date(u.createdAt).toISOString().split('T')[0] : '',
+          status: 'active',
+        });
+        userIdToKey.set(key, key);
+        if (u.phone) phoneToKey.set(u.phone.trim(), key);
+      }
+
+      for (const ord of orders) {
+        const phone = String(ord.shippingAddress?.phone || '').trim();
+        const uid = ord.userId ? String(ord.userId) : '';
+        let key = (uid && userIdToKey.get(uid)) || (phone && phoneToKey.get(phone));
+
+        if (!key) {
+          key = phone ? `guest-${phone}` : `order-${String(ord._id)}`;
+          customerMap.set(key, {
+            id: key,
+            name: ord.shippingAddress?.fullName || 'Guest Customer',
+            phone,
+            email: '',
+            division: ord.shippingAddress?.division || 'Dhaka',
+            totalOrders: 0,
+            totalSpent: 0,
+            joinedAt: ord.createdAt ? new Date(ord.createdAt).toISOString().split('T')[0] : '',
+            status: 'active',
+          });
+          if (phone) phoneToKey.set(phone, key);
+        }
+
+        const entry = customerMap.get(key)!;
+        entry.totalOrders += 1;
+        if (ord.orderStatus !== 'cancelled') {
+          entry.totalSpent += Number(ord.total) || 0;
+        }
+        if (ord.shippingAddress?.division) {
+          entry.division = ord.shippingAddress.division;
+        }
+      }
+
+      const customers = Array.from(customerMap.values()).sort(
+        (a, b) => b.totalOrders - a.totalOrders || b.totalSpent - a.totalSpent
+      );
+
+      sendSuccess({
+        res,
+        statusCode: 200,
+        data: customers,
+      });
+    } catch (err) {
+      console.error('List customers error:', err);
+      sendError(res, 500, 'Failed to list customers', undefined, 'CUSTOMER_LIST_ERROR');
     }
   }
 }

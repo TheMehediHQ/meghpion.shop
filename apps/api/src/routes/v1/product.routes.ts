@@ -12,6 +12,7 @@ productRouter.get(
   ProductController.listProducts
 );
 
+productRouter.get('/share/:slug', ProductController.shareProductPage);
 productRouter.get('/:slug', ProductController.getProductBySlug);
 
 productRouter.post(

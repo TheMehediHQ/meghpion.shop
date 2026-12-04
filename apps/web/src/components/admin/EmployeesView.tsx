@@ -101,7 +101,7 @@ export function EmployeesView({ currentUserId }: EmployeesViewProps) {
             setModalError(null);
             setIsModalOpen(true);
           }}
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-ink hover:bg-burgundy-dark text-parchment border border-gold-500/40 rounded-[3px] text-xs font-semibold shadow-sm transition-colors"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-ink hover:bg-burgundy-dark text-parchment border border-gold-500/40 rounded-[3px] text-xs font-semibold shadow-sm transition-colors"
         >
           <PlusIcon /> Add Employee / Staff
         </button>
@@ -113,7 +113,80 @@ export function EmployeesView({ currentUserId }: EmployeesViewProps) {
         </div>
       )}
 
-      <div className="bg-parchment-light border border-parchment-line rounded-[4px] shadow-sm overflow-hidden">
+      {/* Mobile Staff Cards */}
+      <div className="md:hidden space-y-3">
+        {loading ? (
+          <div className="rounded-[4px] border border-parchment-line bg-parchment-light p-6 text-center text-xs text-clay">
+            Loading staff directory...
+          </div>
+        ) : staff.length === 0 ? (
+          <div className="rounded-[4px] border border-parchment-line bg-parchment-light p-6 text-center text-xs text-clay">
+            No staff accounts found.
+          </div>
+        ) : (
+          staff.map((member) => (
+            <div
+              key={member.id}
+              className="rounded-[4px] border border-parchment-line bg-parchment-light p-4 shadow-sm space-y-3 text-xs"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-8 h-8 shrink-0 rounded-full bg-ink text-gold-200 font-display font-bold flex items-center justify-center text-xs border border-gold-500/30">
+                    {member.name.charAt(0)}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-semibold text-espresso truncate">{member.name}</p>
+                    <p className="text-[11px] text-clay truncate">{member.email}</p>
+                  </div>
+                </div>
+                <span
+                  className={`shrink-0 px-2 py-0.5 rounded-[2px] text-[10px] font-bold uppercase tracking-wider border ${
+                    member.role === 'admin'
+                      ? 'bg-burgundy text-gold-200 border-gold-500/40'
+                      : 'bg-gold-100 text-gold-800 border-gold-400/50'
+                  }`}
+                >
+                  {member.role}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-parchment-line/70 pt-2.5">
+                <a href={`tel:${member.phone}`} className="text-[11px] font-medium text-espresso">
+                  📞 {member.phone}
+                </a>
+                {member.id === currentUserId ? (
+                  <span className="text-[10px] text-clay italic">Current Session</span>
+                ) : (
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setResetTarget(member);
+                        setResetPasswordVal('');
+                        setError(null);
+                      }}
+                      className="px-2.5 py-1.5 rounded-[3px] border border-parchment-border bg-parchment-50 text-espresso text-[11px] font-medium"
+                    >
+                      Reset Password
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(member)}
+                      title="Remove Staff"
+                      className="p-2 rounded-[3px] border border-crimson-200 bg-crimson-50 text-crimson-700"
+                    >
+                      <TrashIcon />
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop Staff Table */}
+      <div className="hidden md:block bg-parchment-light border border-parchment-line rounded-[4px] shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-parchment-deep/70 text-espresso border-b border-parchment-line uppercase tracking-wider font-semibold text-[11px]">

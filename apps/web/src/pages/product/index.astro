@@ -1,0 +1,12 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { ProductDetailView } from '../../components/shop/ProductDetailView';
+import { BRAND } from '@meghpiyon/shared';
+---
+
+<BaseLayout
+  title={`উপহারের বিবরণ | ${BRAND.name}`}
+  description="মেঘপিয়নের কিউরেটেড উপহারের বিস্তারিত বিবরণ, মূল্য ও ডেলিভারি তথ্য।"
+>
+  <ProductDetailView client:load />
+</BaseLayout>

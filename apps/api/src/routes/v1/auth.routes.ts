@@ -34,6 +34,13 @@ authRouter.post(
 );
 
 authRouter.get(
+  '/customers',
+  requireAuth,
+  requireRole('admin', 'employee', 'moderator'),
+  AuthController.listCustomers
+);
+
+authRouter.get(
   '/staff',
   requireAuth,
   requireRole('admin'),

@@ -6,6 +6,19 @@ export interface AuthenticatedRequest extends Request {
   user?: JwtPayload;
 }
 
+/** Optional auth: attaches req.user if a valid Bearer JWT is supplied, otherwise continues as guest. */
+export const optionalAuth = (req: AuthenticatedRequest, _res: Response, next: NextFunction): void => {
+  const authHeader = req.headers.authorization;
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    const token = authHeader.slice(7).trim();
+    const payload = verifyJwt(token);
+    if (payload) {
+      req.user = payload;
+    }
+  }
+  next();
+};
+
 /** Require a valid Bearer JWT token on the request. */
 export const requireAuth = (req: AuthenticatedRequest, res: Response, next: NextFunction): void => {
   const authHeader = req.headers.authorization;

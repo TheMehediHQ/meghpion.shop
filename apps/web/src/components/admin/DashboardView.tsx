@@ -26,7 +26,7 @@ export function DashboardView({
   const deliveredOrders = orders.filter((o) => o.orderStatus === 'delivered');
   const lowStockProducts = products.filter((p) => p.stock <= 5);
 
-  const recentOrders = [...orders].reverse().slice(0, 5);
+  const recentOrders = orders.slice(0, 5);
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -75,7 +75,7 @@ export function DashboardView({
       )}
 
       {/* KPI Stat Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* Card 1: Revenue */}
         <div className="bg-parchment-light border border-parchment-line rounded-[4px] p-5 shadow-sm space-y-2">
           <div className="flex items-center justify-between text-clay">
@@ -166,7 +166,30 @@ export function DashboardView({
             </button>
           </div>
 
-          <div className="overflow-x-auto">
+          {/* Mobile Recent Orders Cards */}
+          <div className="md:hidden space-y-2.5">
+            {recentOrders.map((order) => (
+              <button
+                key={order.id}
+                type="button"
+                onClick={() => onViewOrder(order)}
+                className="w-full text-left rounded-[4px] border border-parchment-line bg-parchment-50 p-3 space-y-1.5 hover:border-gold-500/60 transition-colors"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-xs font-bold text-espresso">{order.orderNumber}</span>
+                  <span className={`px-2 py-0.5 text-[10px] font-medium rounded-full border uppercase ${getStatusBadge(order.orderStatus)}`}>
+                    {order.orderStatus}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-medium text-espresso truncate">{order.customerName} · {order.division}</span>
+                  <span className="font-bold text-ink shrink-0">৳ {order.total}</span>
+                </div>
+              </button>
+            ))}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-parchment-deep/70 text-espresso border-b border-parchment-line">
                 <tr>

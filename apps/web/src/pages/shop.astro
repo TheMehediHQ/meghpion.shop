@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Container from '../components/ui/Container.astro';
-import ProductCard from '../components/ui/ProductCard.astro';
+import { ShopCatalog } from '../components/shop/ShopCatalog';
 import { BRAND, PRODUCT_CATEGORIES } from '@meghpiyon/shared';
 import { fetchProducts } from '../lib/api';
 
@@ -147,17 +147,12 @@ const products =
         tags: p.tags || [],
         rating: p.rating || 4.9,
         reviewCount: p.reviewCount || 50,
+        stock: p.stock,
       }))
     : fallbackProducts;
 
-const filteredProducts =
-  selectedCategory === 'all'
-    ? products
-    : products.filter((p) => p.category === selectedCategory);
-
 // Current category label
 const currentCatObj = PRODUCT_CATEGORIES.find((c) => c.id === selectedCategory);
-const activeCategoryNameBn = currentCatObj ? currentCatObj.nameBn : 'সকল উপহার সামগ্রী';
 ---
 
 <BaseLayout
@@ -229,72 +224,11 @@ const activeCategoryNameBn = currentCatObj ? currentCatObj.nameBn : 'সকল �
         </div>
       </div>
 
-      <!-- Filter Bar & Section Header -->
-      <div class="mb-8 flex flex-col justify-between gap-4 border-b border-parchment-line pb-6 md:flex-row md:items-end">
-        <div>
-          <span class="inline-flex items-center gap-2 font-bengali text-[11px] font-semibold uppercase tracking-[0.2em] text-gold-700">
-            <span class="h-px w-5 bg-gold-500/50"></span>
-            <span>ক্যাটেগরি অনুযায়ী খুঁজুন</span>
-          </span>
-          <h3 class="mt-1 font-tiro text-2xl sm:text-3xl text-espresso">
-            {activeCategoryNameBn}
-          </h3>
-        </div>
-
-        <p class="font-bengali text-xs sm:text-sm text-clay">
-          মোট <strong class="font-sans font-bold text-espresso">{filteredProducts.length}</strong> টি উপহার প্রদর্শিত হচ্ছে
-        </p>
-      </div>
-
-      <!-- Category Filter Pills (Bangla) -->
-      <div class="mb-10 flex flex-wrap gap-2.5">
-        <a
-          href="/shop"
-          class={`rounded-full border px-4 py-2 font-bengali text-xs font-medium transition-all ${
-            selectedCategory === 'all'
-              ? 'border-ink bg-ink text-parchment shadow-sm'
-              : 'border-parchment-line bg-parchment text-clay hover:border-gold-500 hover:text-espresso'
-          }`}
-        >
-          সব উপহার
-        </a>
-        {PRODUCT_CATEGORIES.map((cat) => {
-          const isSelected = selectedCategory === cat.id;
-          return (
-            <a
-              key={cat.id}
-              href={`/shop?category=${cat.id}`}
-              class={`rounded-full border px-4 py-2 font-bengali text-xs font-medium transition-all ${
-                isSelected
-                  ? 'border-ink bg-ink text-parchment shadow-sm'
-                  : 'border-parchment-line bg-parchment text-clay hover:border-gold-500 hover:text-espresso'
-              }`}
-            >
-              {cat.nameBn}
-            </a>
-          );
-        })}
-      </div>
-
-      <!-- Product Grid -->
-      {filteredProducts.length > 0 ? (
-        <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {filteredProducts.map((product) => (
-            <ProductCard product={product} />
-          ))}
-        </div>
-      ) : (
-        <div class="mx-auto max-w-md rounded-[6px] border border-parchment-line bg-parchment px-8 py-16 text-center shadow-sm">
-          <span class="text-3xl">✉️</span>
-          <h4 class="mt-3 font-tiro text-2xl text-espresso">এই ক্যাটাগরিতে এখনো কোনো পণ্য নেই</h4>
-          <p class="mt-2 font-bengali text-sm leading-relaxed text-clay">
-            আমরা খুব শীঘ্রই এই সংগ্রহে নতুন উপহার যুক্ত করছি। ততক্ষণ আমাদের অন্যান্য সংগ্রহ দেখুন।
-          </p>
-          <a href="/shop" class="btn-outline-dark mt-6 font-bengali text-sm inline-block">
-            সব উপহার দেখুন
-          </a>
-        </div>
-      )}
+      <ShopCatalog
+        client:load
+        initialProducts={products}
+        initialCategory={selectedCategory}
+      />
     </Container>
   </section>
 

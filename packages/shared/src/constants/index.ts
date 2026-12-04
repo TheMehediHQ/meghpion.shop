@@ -59,3 +59,38 @@ export const PAYMENT_METHODS = [
 ] as const;
 
 export const USER_ROLES = ['customer', 'employee', 'admin', 'moderator'] as const;
+
+export const DELIVERY_DEFAULTS = {
+  insideDhakaFee: 60,
+  outsideDhakaFee: 120,
+  freeDeliveryThreshold: 2000,
+  giftWrapFee: 100,
+} as const;
+
+export const CUSTOM_HAMPER_BOX_PRICES: Record<string, number> = {
+  'pine-wood-box': 450,
+  'heritage-kraft-box': 250,
+  'royal-burgundy-box': 550,
+  'nakshi-kantha-pouch': 200,
+};
+
+export interface DeliveryRateConfig {
+  deliveryFeeDhaka: number;
+  deliveryFeeOutside: number;
+  freeDeliveryThreshold: number;
+}
+
+export function calculateDeliveryFee(
+  division: string,
+  subtotal: number,
+  config: DeliveryRateConfig = {
+    deliveryFeeDhaka: DELIVERY_DEFAULTS.insideDhakaFee,
+    deliveryFeeOutside: DELIVERY_DEFAULTS.outsideDhakaFee,
+    freeDeliveryThreshold: DELIVERY_DEFAULTS.freeDeliveryThreshold,
+  }
+): number {
+  if (config.freeDeliveryThreshold > 0 && subtotal >= config.freeDeliveryThreshold) {
+    return 0;
+  }
+  return division === 'Dhaka' ? config.deliveryFeeDhaka : config.deliveryFeeOutside;
+}

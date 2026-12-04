@@ -12,6 +12,11 @@ const envSchema = z.object({
   API_PREFIX: z.string().default('/api/v1'),
   JWT_SECRET: z.string().default('meghpiyon-atelier-super-secret-jwt-key-2026'),
   JWT_EXPIRES_IN_SECONDS: z.coerce.number().default(60 * 60 * 24 * 7),
+  FRONTEND_URL: z.string().optional(),
+  CLOUDINARY_URL: z.string().optional(),
+  CLOUDINARY_CLOUD_NAME: z.string().optional(),
+  CLOUDINARY_API_KEY: z.string().optional(),
+  CLOUDINARY_API_SECRET: z.string().optional(),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);

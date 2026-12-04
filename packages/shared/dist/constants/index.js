@@ -53,3 +53,25 @@ export const PAYMENT_METHODS = [
     'card',
 ];
 export const USER_ROLES = ['customer', 'employee', 'admin', 'moderator'];
+export const DELIVERY_DEFAULTS = {
+    insideDhakaFee: 60,
+    outsideDhakaFee: 120,
+    freeDeliveryThreshold: 2000,
+    giftWrapFee: 100,
+};
+export const CUSTOM_HAMPER_BOX_PRICES = {
+    'pine-wood-box': 450,
+    'heritage-kraft-box': 250,
+    'royal-burgundy-box': 550,
+    'nakshi-kantha-pouch': 200,
+};
+export function calculateDeliveryFee(division, subtotal, config = {
+    deliveryFeeDhaka: DELIVERY_DEFAULTS.insideDhakaFee,
+    deliveryFeeOutside: DELIVERY_DEFAULTS.outsideDhakaFee,
+    freeDeliveryThreshold: DELIVERY_DEFAULTS.freeDeliveryThreshold,
+}) {
+    if (config.freeDeliveryThreshold > 0 && subtotal >= config.freeDeliveryThreshold) {
+        return 0;
+    }
+    return division === 'Dhaka' ? config.deliveryFeeDhaka : config.deliveryFeeOutside;
+}

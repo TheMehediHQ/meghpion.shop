@@ -1,8 +1,18 @@
 import { Request, Response } from 'express';
 import mongoose from 'mongoose';
 import { ProductModel } from '../models/product.model.js';
+import { env } from '../config/env.config.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 import { AppError } from '../utils/appError.js';
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 export class ProductController {
   public static async listProducts(req: Request, res: Response): Promise<void> {
@@ -91,6 +101,83 @@ export class ProductController {
       if (error instanceof AppError) throw error;
       console.error('Error fetching product by slug:', error);
       throw new AppError('Could not retrieve product details', 500);
+    }
+  }
+
+  /**
+   * Server-rendered OpenGraph HTML page for Facebook/Messenger/WhatsApp link previews.
+   * Crawlers read og:image/og:title from <head>, while human visitors redirect to /product?slug=...
+   */
+  public static async shareProductPage(req: Request, res: Response): Promise<void> {
+    try {
+      const slug = String(req.params.slug || '').trim();
+      const forwardedProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
+      const forwardedHost = String(req.headers['x-forwarded-host'] || '').split(',')[0].trim();
+      const dynamicOrigin =
+        forwardedHost && !forwardedHost.includes('localhost')
+          ? `${forwardedProto || 'https'}://${forwardedHost}`
+          : '';
+      const webOrigin = (
+        env.FRONTEND_URL ||
+        dynamicOrigin ||
+        (env.NODE_ENV === 'production' ? 'https://meghpeon.shop' : 'http://localhost:3000')
+      ).replace(/\/+$/, '');
+
+      const targetUrl = slug
+        ? `${webOrigin}/product?slug=${encodeURIComponent(slug)}`
+        : `${webOrigin}/shop`;
+
+      const product = slug
+        ? await ProductModel.findOne({ slug, isAvailable: true }).lean()
+        : null;
+
+      if (!product) {
+        res.redirect(302, `${webOrigin}/shop`);
+        return;
+      }
+
+      const activePrice = product.discountPrice ?? product.price;
+      const title = `${product.name}${product.nameBn ? ` (${product.nameBn})` : ''} — ৳${activePrice} | Meghpeon`;
+      const description =
+        product.shortDescription ||
+        product.description ||
+        'মেঘপিয়নের কিউরেটেড উপহার—হাতে লেখা চিরকুট ও ওয়াক্স সিলমোহরে মোড়ানো।';
+      const rawImage = product.images?.[0] || '';
+      const ogImage =
+        rawImage.startsWith('https://') || rawImage.startsWith('http://') ? rawImage : '';
+      const shareUrl = `${webOrigin}/p/${encodeURIComponent(product.slug)}`;
+
+      const html = `<!doctype html>
+<html lang="bn-BD">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeHtml(title)}</title>
+  <meta name="description" content="${escapeHtml(description)}" />
+  <meta property="og:type" content="product" />
+  <meta property="og:site_name" content="Meghpeon — মেঘপিয়ন" />
+  <meta property="og:title" content="${escapeHtml(title)}" />
+  <meta property="og:description" content="${escapeHtml(description)}" />
+  <meta property="og:url" content="${escapeHtml(shareUrl)}" />
+  ${ogImage ? `<meta property="og:image" content="${escapeHtml(ogImage)}" />` : ''}
+  ${ogImage ? `<meta property="og:image:secure_url" content="${escapeHtml(ogImage)}" />` : ''}
+  <meta property="product:price:amount" content="${activePrice}" />
+  <meta property="product:price:currency" content="BDT" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="${escapeHtml(title)}" />
+  <meta name="twitter:description" content="${escapeHtml(description)}" />
+  ${ogImage ? `<meta name="twitter:image" content="${escapeHtml(ogImage)}" />` : ''}
+  <meta http-equiv="refresh" content="0;url=${escapeHtml(targetUrl)}" />
+</head>
+<body style="font-family:sans-serif;background:#F6F1E4;color:#2B1B17;padding:2rem;text-align:center;">
+  <p>Redirecting to <a href="${escapeHtml(targetUrl)}" style="color:#3D0C11;font-weight:bold;">${escapeHtml(product.name)}</a>...</p>
+</body>
+</html>`;
+
+      res.status(200).type('html').send(html);
+    } catch (error) {
+      console.error('Share preview error:', error);
+      res.status(500).send('Unable to load product preview');
     }
   }
 

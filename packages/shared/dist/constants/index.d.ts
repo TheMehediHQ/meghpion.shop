@@ -49,4 +49,17 @@ export declare const ORDER_STATUSES: readonly ["pending", "confirmed", "processi
 export declare const PAYMENT_STATUSES: readonly ["pending", "paid", "failed", "refunded"];
 export declare const PAYMENT_METHODS: readonly ["cod", "bkash", "nagad", "card"];
 export declare const USER_ROLES: readonly ["customer", "employee", "admin", "moderator"];
+export declare const DELIVERY_DEFAULTS: {
+    readonly insideDhakaFee: 60;
+    readonly outsideDhakaFee: 120;
+    readonly freeDeliveryThreshold: 2000;
+    readonly giftWrapFee: 100;
+};
+export declare const CUSTOM_HAMPER_BOX_PRICES: Record<string, number>;
+export interface DeliveryRateConfig {
+    deliveryFeeDhaka: number;
+    deliveryFeeOutside: number;
+    freeDeliveryThreshold: number;
+}
+export declare function calculateDeliveryFee(division: string, subtotal: number, config?: DeliveryRateConfig): number;
 //# sourceMappingURL=index.d.ts.map

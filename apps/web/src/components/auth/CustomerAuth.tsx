@@ -274,19 +274,25 @@ export function CustomerAuth({ mode = 'login', redirectUrl = '/shop' }: Customer
 
           <div className="grid grid-cols-2 gap-3 border-t border-parchment-line/70 pt-4">
             <a
+              href="/my-orders"
+              className="py-2.5 px-3 text-center rounded-[3px] bg-ink hover:bg-burgundy text-parchment font-bengali text-xs font-semibold transition-colors"
+            >
+              আমার অর্ডারসমূহ
+            </a>
+            <a
               href="/shop"
               className="py-2.5 px-3 text-center rounded-[3px] bg-parchment-deep hover:bg-parchment border border-parchment-border font-bengali text-xs font-semibold text-espresso transition-colors"
             >
               শপ দেখুন
             </a>
-            <button
-              type="button"
-              onClick={handleCustomerLogout}
-              className="py-2.5 px-3 rounded-[3px] border border-crimson-300 text-crimson-700 hover:bg-crimson-50 font-bengali text-xs font-semibold transition-colors"
-            >
-              লগআউট (Sign Out)
-            </button>
           </div>
+          <button
+            type="button"
+            onClick={handleCustomerLogout}
+            className="w-full py-2.5 px-3 rounded-[3px] border border-crimson-300 text-crimson-700 hover:bg-crimson-50 font-bengali text-xs font-semibold transition-colors"
+          >
+            লগআউট (Sign Out)
+          </button>
         </div>
       </div>
     );

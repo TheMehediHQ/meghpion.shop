@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { OrderController } from '../../controllers/order.controller.js';
 import { validateRequest } from '../../middleware/validate.middleware.js';
-import { requireAuth, requireRole } from '../../middleware/auth.middleware.js';
+import { optionalAuth, requireAuth, requireRole } from '../../middleware/auth.middleware.js';
 import { CreateOrderSchema } from '@meghpiyon/shared';
 
 export const orderRouter = Router();
@@ -13,8 +13,15 @@ orderRouter.get(
   OrderController.listOrders
 );
 
+orderRouter.get(
+  '/my',
+  requireAuth,
+  OrderController.getMyOrders
+);
+
 orderRouter.post(
   '/',
+  optionalAuth,
   validateRequest({ body: CreateOrderSchema }),
   OrderController.createOrder
 );

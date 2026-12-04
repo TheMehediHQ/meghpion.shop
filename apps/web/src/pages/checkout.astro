@@ -220,8 +220,11 @@ import { BRAND, BD_DIVISIONS } from '@meghpiyon/shared';
             </div>
             <div class="flex justify-between text-clay">
               <span>ডেলিভারি চার্জ</span>
-              <span class="font-medium text-espresso font-sans">{BRAND.currencySymbol}80</span>
+              <span id="priceDelivery" class="font-medium text-espresso font-sans">{BRAND.currencySymbol}60</span>
             </div>
+            <p id="deliveryHint" class="text-[11px] text-clay/80 font-bengali">
+              ঢাকা: ৳৬০ | ঢাকার বাইরে: ৳১২০ (৳২,০০০+ অর্ডারে ফ্রি)
+            </p>
             <div class="pt-3 border-t border-parchment-line flex justify-between text-base font-bold text-espresso">
               <span>সর্বমোট প্রদেয়</span>
               <span id="priceTotal" class="text-gold-700 font-sans">{BRAND.currencySymbol}0</span>
@@ -245,21 +248,30 @@ import { BRAND, BD_DIVISIONS } from '@meghpiyon/shared';
   </div>
 
   <script>
-    import { submitOrder } from '../lib/api';
+    import { calculateDeliveryFee, DELIVERY_DEFAULTS } from '@meghpiyon/shared';
+    import { fetchStoreSettingsApi, submitOrder } from '../lib/api';
     import { getCart, clearCart } from '../lib/cart';
 
-    const DELIVERY_FEE = 80;
-    const STANDARD_GIFT_WRAP_FEE = 100;
+    let rateConfig = {
+      deliveryFeeDhaka: DELIVERY_DEFAULTS.insideDhakaFee,
+      deliveryFeeOutside: DELIVERY_DEFAULTS.outsideDhakaFee,
+      freeDeliveryThreshold: DELIVERY_DEFAULTS.freeDeliveryThreshold,
+      giftWrapFee: DELIVERY_DEFAULTS.giftWrapFee,
+    };
 
     const labelItems = document.getElementById('labelItems');
     const priceItems = document.getElementById('priceItems');
     const labelPackaging = document.getElementById('labelPackaging');
     const pricePackaging = document.getElementById('pricePackaging');
+    const priceDelivery = document.getElementById('priceDelivery');
+    const deliveryHint = document.getElementById('deliveryHint');
     const priceTotal = document.getElementById('priceTotal');
     const emptyNotice = document.getElementById('emptyCheckoutNotice');
     const placeOrderBtn = document.getElementById('placeOrderBtn') as HTMLButtonElement | null;
     const noteField = document.getElementById('giftNote') as HTMLTextAreaElement | null;
     const nameField = document.getElementById('fullName') as HTMLInputElement | null;
+    const phoneField = document.getElementById('phone') as HTMLInputElement | null;
+    const divisionSelect = document.getElementById('division') as HTMLSelectElement | null;
 
     function getActiveCheckoutSource() {
       const cartItems = getCart();
@@ -281,6 +293,20 @@ import { BRAND, BD_DIVISIONS } from '@meghpiyon/shared';
     }
 
     const initial = getActiveCheckoutSource();
+    let orderSubtotalForFee = 0;
+    let packagingFeeForDisplay = 0;
+
+    // Prefill customer name/phone from signed-in session if available
+    try {
+      const rawCustomer = localStorage.getItem('meghpiyon_customer_user');
+      if (rawCustomer) {
+        const cu = JSON.parse(rawCustomer);
+        if (nameField && !nameField.value && cu?.name) nameField.value = cu.name;
+        if (phoneField && !phoneField.value && cu?.phone) phoneField.value = cu.phone;
+      }
+    } catch {
+      // ignore
+    }
 
     if (initial.source === 'hamper' && initial.hamper) {
       const hamper = initial.hamper;
@@ -299,8 +325,8 @@ import { BRAND, BD_DIVISIONS } from '@meghpiyon/shared';
       if (labelItems) labelItems.textContent = `উপহার সামগ্রী (${totalCount}টি আইটেম)`;
       if (priceItems) priceItems.textContent = '৳' + itemsSum.toLocaleString('en-US');
 
-      const finalTotal = (hamper.totalPrice || itemsSum + (hamper.box?.price || 0)) + DELIVERY_FEE;
-      if (priceTotal) priceTotal.textContent = '৳' + finalTotal.toLocaleString('en-US');
+      orderSubtotalForFee = itemsSum + (hamper.box?.price || 0);
+      packagingFeeForDisplay = 0; // box price already included in hamper.box.price
     } else if (initial.source === 'cart') {
       const items = initial.cartItems;
       const totalCount = items.reduce((sum, item) => sum + item.quantity, 0);
@@ -310,10 +336,11 @@ import { BRAND, BD_DIVISIONS } from '@meghpiyon/shared';
         noteField.value = firstNote;
       }
 
+      orderSubtotalForFee = itemsSum;
+      packagingFeeForDisplay = rateConfig.giftWrapFee;
+
       if (labelItems) labelItems.textContent = `উপহার সামগ্রী (${totalCount}টি আইটেম)`;
       if (priceItems) priceItems.textContent = '৳' + itemsSum.toLocaleString('en-US');
-      if (pricePackaging) pricePackaging.textContent = '৳' + STANDARD_GIFT_WRAP_FEE;
-      if (priceTotal) priceTotal.textContent = '৳' + (itemsSum + STANDARD_GIFT_WRAP_FEE + DELIVERY_FEE).toLocaleString('en-US');
     } else {
       emptyNotice?.classList.remove('hidden');
       if (placeOrderBtn) {
@@ -321,6 +348,49 @@ import { BRAND, BD_DIVISIONS } from '@meghpiyon/shared';
         placeOrderBtn.classList.add('opacity-50', 'cursor-not-allowed');
       }
     }
+
+    function refreshSummaryTotals() {
+      if (initial.source === 'empty') return;
+      if (initial.source === 'cart') {
+        packagingFeeForDisplay = rateConfig.giftWrapFee;
+        if (pricePackaging) pricePackaging.textContent = '৳' + packagingFeeForDisplay;
+      }
+      const selectedDivision = divisionSelect?.value || 'Dhaka';
+      const deliveryFee = calculateDeliveryFee(selectedDivision, orderSubtotalForFee, rateConfig);
+
+      if (priceDelivery) {
+        priceDelivery.textContent = deliveryFee === 0 ? 'ফ্রি (৳0)' : `৳${deliveryFee}`;
+      }
+      if (deliveryHint) {
+        if (deliveryFee === 0) {
+          deliveryHint.textContent = `অভিনন্দন! ৳${rateConfig.freeDeliveryThreshold.toLocaleString('en-US')}+ অর্ডারে ফ্রি ডেলিভারি প্রযোজ্য হয়েছে।`;
+        } else if (!divisionSelect?.value) {
+          deliveryHint.textContent = `ঢাকা: ৳${rateConfig.deliveryFeeDhaka} | ঢাকার বাইরে: ৳${rateConfig.deliveryFeeOutside} (৳${rateConfig.freeDeliveryThreshold}+ অর্ডারে ফ্রি)`;
+        } else if (selectedDivision === 'Dhaka') {
+          deliveryHint.textContent = `ঢাকা বিভাগের ডেলিভারি চার্জ ৳${rateConfig.deliveryFeeDhaka} (৳${rateConfig.freeDeliveryThreshold}+ অর্ডারে ফ্রি)`;
+        } else {
+          deliveryHint.textContent = `${selectedDivision} বিভাগের ডেলিভারি চার্জ ৳${rateConfig.deliveryFeeOutside} (৳${rateConfig.freeDeliveryThreshold}+ অর্ডারে ফ্রি)`;
+        }
+      }
+
+      const finalTotal = orderSubtotalForFee + packagingFeeForDisplay + deliveryFee;
+      if (priceTotal) priceTotal.textContent = '৳' + finalTotal.toLocaleString('en-US');
+    }
+
+    refreshSummaryTotals();
+    divisionSelect?.addEventListener('change', refreshSummaryTotals);
+
+    fetchStoreSettingsApi().then((settings) => {
+      if (settings) {
+        rateConfig = {
+          deliveryFeeDhaka: Number(settings.deliveryFeeDhaka ?? rateConfig.deliveryFeeDhaka),
+          deliveryFeeOutside: Number(settings.deliveryFeeOutside ?? rateConfig.deliveryFeeOutside),
+          freeDeliveryThreshold: Number(settings.freeDeliveryThreshold ?? rateConfig.freeDeliveryThreshold),
+          giftWrapFee: Number(settings.giftWrapFee ?? rateConfig.giftWrapFee),
+        };
+        refreshSummaryTotals();
+      }
+    });
 
     const checkoutForm = document.getElementById('checkoutForm') as HTMLFormElement | null;
     const manualPaymentBox = document.getElementById('manualPaymentBox');

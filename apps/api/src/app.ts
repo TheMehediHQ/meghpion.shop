@@ -5,6 +5,7 @@ import mongoose from 'mongoose';
 import { env } from './config/env.config.js';
 import { connectDatabase } from './config/database.js';
 import { rootRouter } from './routes/index.js';
+import { ProductController } from './controllers/product.controller.js';
 import { errorHandler } from './middleware/error.middleware.js';
 import { notFoundHandler } from './middleware/notFound.middleware.js';
 
@@ -59,6 +60,9 @@ export const createApp = (): Application => {
 
   // Mount API routes under /api
   app.use('/api', rootRouter);
+
+  // Clean shareable OpenGraph preview routes (/p/:slug) for Facebook/WhatsApp bots
+  app.get('/p/:slug', ProductController.shareProductPage);
 
   // 404 handler for undefined routes
   app.use(notFoundHandler);

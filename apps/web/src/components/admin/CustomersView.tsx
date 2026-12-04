@@ -44,8 +44,63 @@ export function CustomersView({ customers, onFilterCustomerOrders }: CustomersVi
         </div>
       </div>
 
-      {/* Customers Table */}
-      <div className="bg-parchment-light border border-parchment-line rounded-[4px] shadow-sm overflow-hidden">
+      {/* Mobile Customer Cards */}
+      <div className="md:hidden space-y-3">
+        {filteredCustomers.length === 0 ? (
+          <div className="rounded-[4px] border border-parchment-line bg-parchment-light p-6 text-center text-xs text-clay">
+            No customers found matching this search.
+          </div>
+        ) : (
+          filteredCustomers.map((cust) => (
+            <div
+              key={cust.id}
+              className="rounded-[4px] border border-parchment-line bg-parchment-light p-4 shadow-sm space-y-2.5 text-xs"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-8 h-8 shrink-0 rounded-full bg-ink text-gold-200 font-display font-bold flex items-center justify-center text-xs border border-gold-500/30">
+                    {cust.name.charAt(0)}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-semibold text-espresso truncate">{cust.name}</p>
+                    <p className="text-[10px] text-clay truncate">{cust.division}</p>
+                  </div>
+                </div>
+                <span className="font-bold text-espresso shrink-0">
+                  ৳ {cust.totalSpent.toLocaleString()}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-parchment-line/70 pt-2">
+                {cust.phone ? (
+                  <a href={`tel:${cust.phone}`} className="font-semibold text-burgundy underline">
+                    📞 {cust.phone}
+                  </a>
+                ) : (
+                  <span className="text-clay">{cust.email || 'No contact'}</span>
+                )}
+
+                {onFilterCustomerOrders ? (
+                  <button
+                    type="button"
+                    onClick={() => onFilterCustomerOrders(cust.phone || cust.name)}
+                    className="px-2.5 py-1 rounded-[3px] bg-parchment-deep border border-parchment-border text-espresso font-semibold"
+                  >
+                    {cust.totalOrders} order{cust.totalOrders !== 1 ? 's' : ''} →
+                  </button>
+                ) : (
+                  <span className="px-2 py-0.5 rounded-full bg-parchment-deep font-semibold text-espresso border border-parchment-border">
+                    {cust.totalOrders} order{cust.totalOrders !== 1 ? 's' : ''}
+                  </span>
+                )}
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop Customers Table */}
+      <div className="hidden md:block bg-parchment-light border border-parchment-line rounded-[4px] shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-parchment-deep/70 text-espresso border-b border-parchment-line uppercase tracking-wider font-semibold text-[11px]">

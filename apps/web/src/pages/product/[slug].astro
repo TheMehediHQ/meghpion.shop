@@ -169,10 +169,17 @@ const { product } = Astro.props;
                 {BRAND.currencySymbol}{product.price}
               </span>
             )}
-            <span class="mb-1 inline-flex items-center gap-1.5 rounded-full border border-emerald-700/25 bg-emerald-600/[0.08] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-emerald-800">
-              <span class="h-1.5 w-1.5 rounded-full bg-emerald-600"></span>
-              In stock · {product.stock}
-            </span>
+            {product.stock > 0 ? (
+              <span class="mb-1 inline-flex items-center gap-1.5 rounded-full border border-emerald-700/25 bg-emerald-600/[0.08] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-emerald-800">
+                <span class="h-1.5 w-1.5 rounded-full bg-emerald-600"></span>
+                In stock · {product.stock}
+              </span>
+            ) : (
+              <span class="mb-1 inline-flex items-center gap-1.5 rounded-full border border-crimson-400/40 bg-crimson-50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-crimson-700">
+                <span class="h-1.5 w-1.5 rounded-full bg-crimson-600"></span>
+                Out of stock
+              </span>
+            )}
           </div>
 
           <p class="mt-6 text-[14px] leading-relaxed text-clay">
@@ -221,10 +228,20 @@ const { product } = Astro.props;
               image: product.image,
             })}
           >
-            <button type="button" id="addToCartBtn" class="btn-gold flex-1 font-bengali text-sm tracking-wide">
-              ব্যাগে যোগ করুন
+            <button
+              type="button"
+              id="addToCartBtn"
+              disabled={product.stock <= 0}
+              class="btn-gold flex-1 font-bengali text-sm tracking-wide disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {product.stock > 0 ? 'ব্যাগে যোগ করুন' : 'স্টক শেষ'}
             </button>
-            <button type="button" id="buyNowBtn" class="btn-outline-dark flex-1 font-bengali text-sm tracking-wide">
+            <button
+              type="button"
+              id="buyNowBtn"
+              disabled={product.stock <= 0}
+              class="btn-outline-dark flex-1 font-bengali text-sm tracking-wide disabled:cursor-not-allowed disabled:opacity-50"
+            >
               এখনই অর্ডার করুন
             </button>
           </div>

@@ -3,6 +3,7 @@ import type { AdminProduct } from './mockData';
 import { PRODUCT_CATEGORIES } from '@meghpiyon/shared';
 import { PlusIcon, SearchIcon, EditIcon, TrashIcon } from './icons';
 import { AdminModal } from './AdminModal';
+import { getProductShareUrl, uploadProductImageApi } from '../../lib/api';
 
 const DEFAULT_PRODUCT_IMAGE =
   'https://images.unsplash.com/photo-1549465220-1a8b9238cd48?w=600&auto=format&fit=crop&q=80';
@@ -78,6 +79,7 @@ export function ProductsView({
   const [uploadingImage, setUploadingImage] = useState(false);
   const [imageError, setImageError] = useState<string | null>(null);
   const [uploadedInfo, setUploadedInfo] = useState<string | null>(null);
+  const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Form states
@@ -140,8 +142,13 @@ export function ProductsView({
     setImageError(null);
     try {
       const { dataUrl, sizeKb } = await compressImageToDataUrl(file);
-      setFormData((prev) => ({ ...prev, image: dataUrl }));
-      setUploadedInfo(`${file.name} (${sizeKb} KB WebP)`);
+      const result = await uploadProductImageApi(dataUrl);
+      setFormData((prev) => ({ ...prev, image: result.url }));
+      setUploadedInfo(
+        result.provider === 'cloudinary'
+          ? `Cloudinary CDN ✓ (${sizeKb} KB)`
+          : `${file.name} (${sizeKb} KB · Cloudinary কী যোগ করলে শেয়ার প্রিভিউ কাজ করবে)`
+      );
     } catch (err) {
       setImageError(err instanceof Error ? err.message : 'ছবি আপলোড ব্যর্থ হয়েছে।');
     } finally {
@@ -149,6 +156,17 @@ export function ProductsView({
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
+    }
+  };
+
+  const handleCopyShareLink = async (slug: string) => {
+    const shareUrl = getProductShareUrl(slug);
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopiedSlug(slug);
+      setTimeout(() => setCopiedSlug((curr) => (curr === slug ? null : curr)), 2000);
+    } catch {
+      prompt('Copy share link for Facebook / WhatsApp:', shareUrl);
     }
   };
 
@@ -224,7 +242,7 @@ export function ProductsView({
         </div>
         <button
           onClick={openAddModal}
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-ink hover:bg-burgundy-dark text-parchment border border-gold-500/40 rounded-[3px] text-xs font-semibold shadow-sm transition-colors"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-ink hover:bg-burgundy-dark text-parchment border border-gold-500/40 rounded-[3px] text-xs font-semibold shadow-sm transition-colors"
         >
           <PlusIcon /> Add New Product
         </button>
@@ -245,11 +263,11 @@ export function ProductsView({
           />
         </div>
 
-        <div className="flex items-center gap-2 w-full md:w-auto">
+        <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full md:w-auto">
           <select
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
-            className="py-2 px-3 text-xs bg-parchment-50 border border-parchment-border rounded-[3px] text-espresso focus:outline-none focus:border-gold-600"
+            className="w-full py-2 px-3 text-xs bg-parchment-50 border border-parchment-border rounded-[3px] text-espresso focus:outline-none focus:border-gold-600"
           >
             <option value="all">All Categories</option>
             {PRODUCT_CATEGORIES.map((cat) => (
@@ -262,7 +280,7 @@ export function ProductsView({
           <select
             value={stockFilter}
             onChange={(e) => setStockFilter(e.target.value)}
-            className="py-2 px-3 text-xs bg-parchment-50 border border-parchment-border rounded-[3px] text-espresso focus:outline-none focus:border-gold-600"
+            className="w-full py-2 px-3 text-xs bg-parchment-50 border border-parchment-border rounded-[3px] text-espresso focus:outline-none focus:border-gold-600"
           >
             <option value="all">All Stock Status</option>
             <option value="in">In Stock</option>
@@ -272,8 +290,115 @@ export function ProductsView({
         </div>
       </div>
 
-      {/* Products Table */}
-      <div className="bg-parchment-light border border-parchment-line rounded-[4px] shadow-sm overflow-hidden">
+      {/* Mobile Product Cards */}
+      <div className="md:hidden space-y-3">
+        {filteredProducts.length === 0 ? (
+          <div className="rounded-[4px] border border-parchment-line bg-parchment-light p-6 text-center text-xs text-clay">
+            No products found matching your search and filter criteria.
+          </div>
+        ) : (
+          filteredProducts.map((prod) => (
+            <div
+              key={prod.id}
+              className="rounded-[4px] border border-parchment-line bg-parchment-light p-3.5 shadow-sm space-y-3 text-xs"
+            >
+              <div className="flex items-start gap-3">
+                <img
+                  src={prod.image}
+                  alt={prod.name}
+                  className="w-16 h-16 rounded-[3px] object-cover border border-parchment-line shrink-0"
+                />
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold text-espresso text-sm truncate">{prod.name}</p>
+                  {prod.nameBn && (
+                    <p className="text-xs text-clay font-bengali truncate">{prod.nameBn}</p>
+                  )}
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    <span className="font-bold text-espresso">
+                      ৳ {prod.discountPrice ?? prod.price}
+                    </span>
+                    {prod.discountPrice && (
+                      <span className="text-[10px] text-clay line-through">৳ {prod.price}</span>
+                    )}
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        prod.stock === 0
+                          ? 'bg-crimson-100 text-crimson-700'
+                          : prod.stock <= 5
+                          ? 'bg-gold-100 text-gold-800'
+                          : 'bg-emerald-100 text-emerald-800'
+                      }`}
+                    >
+                      {prod.stock} units
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-parchment-line/70 pt-2.5">
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => onSaveProduct({ ...prod, isFeatured: !prod.isFeatured })}
+                    className={`px-2.5 py-1.5 rounded-[3px] text-[10px] font-medium border ${
+                      prod.isFeatured
+                        ? 'bg-gold-100 text-gold-800 border-gold-400/50'
+                        : 'bg-parchment-50 text-clay border-parchment-border'
+                    }`}
+                  >
+                    {prod.isFeatured ? '★ Featured' : 'Standard'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onSaveProduct({ ...prod, isAvailable: !prod.isAvailable })}
+                    className={`px-2.5 py-1.5 rounded-[3px] text-[10px] font-medium border ${
+                      prod.isAvailable
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : 'bg-parchment-deep text-clay border-parchment-border'
+                    }`}
+                  >
+                    {prod.isAvailable ? 'Active' : 'Disabled'}
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => handleCopyShareLink(prod.slug)}
+                    className="px-2.5 py-1.5 rounded-[3px] border border-gold-500/50 bg-gold-50 text-espresso text-[11px] font-semibold"
+                  >
+                    {copiedSlug === prod.slug ? 'Copied ✓' : 'Share'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openEditModal(prod)}
+                    className="px-3 py-1.5 rounded-[3px] bg-ink text-parchment text-[11px] font-semibold inline-flex items-center gap-1"
+                  >
+                    <EditIcon /> Edit
+                  </button>
+                  {canDelete && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (confirm(`Are you sure you want to delete "${prod.name}"?`)) {
+                          onDeleteProduct(prod.id);
+                        }
+                      }}
+                      title="Delete Product"
+                      className="p-2 rounded-[3px] border border-crimson-200 bg-crimson-50 text-crimson-700"
+                    >
+                      <TrashIcon />
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop Products Table */}
+      <div className="hidden md:block bg-parchment-light border border-parchment-line rounded-[4px] shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-parchment-deep/70 text-espresso border-b border-parchment-line uppercase tracking-wider font-semibold text-[11px]">
@@ -367,6 +492,14 @@ export function ProductsView({
                     </td>
                     <td className="py-3 px-4 text-right">
                       <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleCopyShareLink(prod.slug)}
+                          title="Copy Share Link for Facebook/WhatsApp"
+                          className="px-2 py-1 rounded-[3px] border border-gold-500/50 bg-gold-50 text-[10px] font-semibold text-espresso hover:bg-gold-100 transition-colors"
+                        >
+                          {copiedSlug === prod.slug ? 'Copied ✓' : 'Share'}
+                        </button>
                         <button
                           onClick={() => openEditModal(prod)}
                           title="Edit Product"

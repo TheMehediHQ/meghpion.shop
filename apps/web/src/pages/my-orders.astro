@@ -1,0 +1,12 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { MyOrders } from '../components/orders/MyOrders';
+import { BRAND } from '@meghpiyon/shared';
+---
+
+<BaseLayout
+  title={`My Orders | ${BRAND.name}`}
+  description="আপনার মেঘপিয়ন গিফট অর্ডারগুলোর বর্তমান অবস্থা ও ইতিহাস দেখুন।"
+>
+  <MyOrders client:load />
+</BaseLayout>

@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { StoreSettings } from './mockData';
 import { CheckCircleIcon } from './icons';
 
 interface SettingsViewProps {
   settings: StoreSettings;
-  onSaveSettings: (settings: StoreSettings) => void;
+  onSaveSettings: (settings: StoreSettings) => void | Promise<void>;
   onResetData: () => void;
 }
 
@@ -12,9 +12,13 @@ export function SettingsView({ settings, onSaveSettings, onResetData }: Settings
   const [formData, setFormData] = useState<StoreSettings>({ ...settings });
   const [savedSuccess, setSavedSuccess] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  useEffect(() => {
+    setFormData({ ...settings });
+  }, [settings]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    onSaveSettings(formData);
+    await onSaveSettings(formData);
     setSavedSuccess(true);
     setTimeout(() => setSavedSuccess(false), 3000);
   };

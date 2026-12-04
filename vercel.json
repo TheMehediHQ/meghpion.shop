@@ -26,6 +26,12 @@
       }
     },
     {
+      "source": "/p/(.*)",
+      "destination": {
+        "service": "api"
+      }
+    },
+    {
       "source": "/(.*)",
       "destination": {
         "service": "web"

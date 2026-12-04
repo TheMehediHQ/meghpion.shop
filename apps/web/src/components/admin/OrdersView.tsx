@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { AdminOrder } from './mockData';
 import { ORDER_STATUSES, PAYMENT_STATUSES } from '@meghpiyon/shared';
 import { SearchIcon, EyeIcon, CheckCircleIcon } from './icons';
@@ -10,6 +10,7 @@ interface OrdersViewProps {
   onUpdatePaymentStatus: (orderId: string, newPaymentStatus: string) => void;
   selectedOrderModal: AdminOrder | null;
   setSelectedOrderModal: (order: AdminOrder | null) => void;
+  initialSearch?: string;
 }
 
 export function OrdersView({
@@ -18,9 +19,16 @@ export function OrdersView({
   onUpdatePaymentStatus,
   selectedOrderModal,
   setSelectedOrderModal,
+  initialSearch = '',
 }: OrdersViewProps) {
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(initialSearch);
   const [activeStatusTab, setActiveStatusTab] = useState<string>('all');
+
+  useEffect(() => {
+    if (initialSearch) {
+      setSearch(initialSearch);
+    }
+  }, [initialSearch]);
 
   const filteredOrders = orders.filter((order) => {
     const matchesSearch =
@@ -81,10 +89,10 @@ export function OrdersView({
       </div>
 
       {/* Tabs by Status */}
-      <div className="flex flex-wrap items-center gap-1.5 border-b border-parchment-line pb-2.5 text-xs">
+      <div className="flex overflow-x-auto md:flex-wrap items-center gap-1.5 border-b border-parchment-line pb-2.5 text-xs">
         <button
           onClick={() => setActiveStatusTab('all')}
-          className={`px-3 py-1.5 rounded-[3px] font-medium transition-colors ${
+          className={`shrink-0 px-3 py-1.5 rounded-[3px] font-medium transition-colors ${
             activeStatusTab === 'all'
               ? 'bg-ink text-parchment border border-gold-500/40'
               : 'text-clay hover:text-espresso hover:bg-parchment-deep/60'
@@ -99,7 +107,7 @@ export function OrdersView({
             <button
               key={status}
               onClick={() => setActiveStatusTab(status)}
-              className={`px-3 py-1.5 rounded-[3px] font-medium capitalize transition-colors flex items-center gap-1.5 ${
+              className={`shrink-0 px-3 py-1.5 rounded-[3px] font-medium capitalize transition-colors flex items-center gap-1.5 ${
                 activeStatusTab === status
                   ? 'bg-ink text-parchment border border-gold-500/40'
                   : 'text-clay hover:text-espresso hover:bg-parchment-deep/60'
@@ -138,8 +146,92 @@ export function OrdersView({
         </div>
       </div>
 
-      {/* Orders Table */}
-      <div className="bg-parchment-light border border-parchment-line rounded-[4px] shadow-sm overflow-hidden">
+      {/* Mobile Order Cards */}
+      <div className="md:hidden space-y-3">
+        {filteredOrders.length === 0 ? (
+          <div className="rounded-[4px] border border-parchment-line bg-parchment-light p-6 text-center text-xs text-clay">
+            No orders found matching this filter.
+          </div>
+        ) : (
+          filteredOrders.map((ord) => (
+            <div
+              key={ord.id}
+              className="rounded-[4px] border border-parchment-line bg-parchment-light p-4 shadow-sm space-y-3 text-xs"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <span className="font-mono font-bold text-sm text-espresso block">{ord.orderNumber}</span>
+                  <span className="text-[10px] text-clay">{ord.createdAt}</span>
+                </div>
+                <div className="text-right">
+                  <span className="font-bold text-sm text-ink block">৳ {ord.total}</span>
+                  <span className="text-[10px] uppercase text-clay">{ord.paymentMethod}</span>
+                </div>
+              </div>
+
+              <div className="border-t border-parchment-line/70 pt-2.5 space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-espresso">{ord.customerName}</span>
+                  {ord.customerPhone && (
+                    <a
+                      href={`tel:${ord.customerPhone}`}
+                      className="text-[11px] font-semibold text-burgundy underline"
+                    >
+                      📞 {ord.customerPhone}
+                    </a>
+                  )}
+                </div>
+                <p className="text-[11px] text-clay">
+                  {ord.district}, {ord.division} · {ord.items.length} item{ord.items.length > 1 ? 's' : ''}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <select
+                  aria-label={`Order status for ${ord.orderNumber}`}
+                  value={ord.orderStatus}
+                  onChange={(e) => onUpdateOrderStatus(ord.id, e.target.value)}
+                  className={`w-full text-[11px] font-semibold py-2 px-2.5 rounded-[3px] border uppercase ${getStatusBadge(
+                    ord.orderStatus
+                  )}`}
+                >
+                  {ORDER_STATUSES.map((st) => (
+                    <option key={st} value={st}>
+                      {st.replace('_', ' ')}
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  aria-label={`Payment status for ${ord.orderNumber}`}
+                  value={ord.paymentStatus}
+                  onChange={(e) => onUpdatePaymentStatus(ord.id, e.target.value)}
+                  className={`w-full text-[11px] font-semibold py-2 px-2.5 rounded-[3px] border uppercase ${getPaymentBadge(
+                    ord.paymentStatus
+                  )}`}
+                >
+                  {PAYMENT_STATUSES.map((ps) => (
+                    <option key={ps} value={ps}>
+                      {ps}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setSelectedOrderModal(ord)}
+                className="w-full py-2 px-3 rounded-[3px] bg-ink text-parchment border border-gold-500/40 font-semibold flex items-center justify-center gap-1.5"
+              >
+                <EyeIcon /> Details / Invoice
+              </button>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop Orders Table */}
+      <div className="hidden md:block bg-parchment-light border border-parchment-line rounded-[4px] shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-parchment-deep/70 text-espresso border-b border-parchment-line uppercase tracking-wider font-semibold text-[11px]">

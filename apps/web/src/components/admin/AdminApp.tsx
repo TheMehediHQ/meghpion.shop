@@ -21,6 +21,9 @@ import {
   fetchOrdersApi,
   updateOrderStatusApi,
   changePasswordApi,
+  fetchCustomersApi,
+  fetchStoreSettingsApi,
+  updateStoreSettingsApi,
 } from '../../lib/api';
 import { AdminAuth } from './AdminAuth';
 import { DashboardView } from './DashboardView';
@@ -94,6 +97,8 @@ export function AdminApp() {
   const [user, setUser] = useState<{ id?: string; email: string; name: string; role: string } | null>(null);
   const [isClient, setIsClient] = useState(false);
   const [activeTab, setActiveTab] = useState<'dashboard' | 'products' | 'orders' | 'customers' | 'employees' | 'settings'>('dashboard');
+  const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
+  const [orderSearchFilter, setOrderSearchFilter] = useState('');
 
   // Stored state
   const [products, setProducts] = useState<AdminProduct[]>(INITIAL_PRODUCTS);
@@ -112,9 +117,11 @@ export function AdminApp() {
 
   const loadLiveData = async () => {
     try {
-      const [apiProds, apiOrders] = await Promise.all([
+      const [apiProds, apiOrders, apiCustomers, apiSettings] = await Promise.all([
         fetchProducts('', true),
         fetchOrdersApi(),
+        fetchCustomersApi(),
+        fetchStoreSettingsApi(),
       ]);
 
       if (apiProds && apiProds.length > 0) {
@@ -131,6 +138,18 @@ export function AdminApp() {
         setStoredData('orders', mapped);
       } else {
         setOrders(getStoredData<AdminOrder[]>('orders', INITIAL_ORDERS));
+      }
+
+      if (Array.isArray(apiCustomers)) {
+        setCustomers(apiCustomers);
+        setStoredData('customers', apiCustomers);
+      } else {
+        setCustomers(getStoredData<AdminCustomer[]>('customers', INITIAL_CUSTOMERS));
+      }
+
+      if (apiSettings) {
+        setSettings(apiSettings);
+        setStoredData('settings', apiSettings);
       }
     } catch (err) {
       console.warn('Admin loadLiveData fallback to cache:', err);
@@ -232,6 +251,12 @@ export function AdminApp() {
     try {
       if (!orderId.startsWith('ord-')) {
         await updateOrderStatusApi(orderId, { orderStatus: newStatus });
+        if (newStatus === 'cancelled') {
+          const apiProds = await fetchProducts('', true);
+          if (apiProds && apiProds.length > 0) {
+            setProducts(apiProds.map(mapApiToAdminProduct));
+          }
+        }
       }
       setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, orderStatus: newStatus } : o)));
     } catch (err) {
@@ -253,9 +278,17 @@ export function AdminApp() {
   };
 
   // Settings
-  const handleSaveSettings = (newSettings: StoreSettings) => {
-    setSettings(newSettings);
-    setStoredData('settings', newSettings);
+  const handleSaveSettings = async (newSettings: StoreSettings) => {
+    try {
+      const saved = await updateStoreSettingsApi(newSettings);
+      const merged = saved || newSettings;
+      setSettings(merged);
+      setStoredData('settings', merged);
+    } catch (err) {
+      console.error('Failed to sync store settings to backend:', err);
+      setSettings(newSettings);
+      setStoredData('settings', newSettings);
+    }
   };
 
   const handleResetData = () => {
@@ -286,10 +319,15 @@ export function AdminApp() {
   const pendingCount = orders.filter((o) => o.orderStatus === 'pending').length;
   const isAdmin = user.role === 'admin';
 
+  const selectTab = (tab: typeof activeTab) => {
+    setActiveTab(tab);
+    setIsMobileDrawerOpen(false);
+  };
+
   return (
     <div className="min-h-screen md:h-screen md:overflow-hidden bg-parchment paper-grain flex flex-col md:flex-row antialiased text-espresso">
-      {/* Sidebar Navigation */}
-      <aside className="w-full md:w-64 md:h-full md:overflow-y-auto bg-ink-deep text-parchment/80 flex-shrink-0 flex flex-col border-b md:border-b-0 md:border-r border-gold-500/20">
+      {/* Desktop Sidebar Navigation */}
+      <aside className="hidden md:flex md:w-64 md:h-full md:overflow-y-auto bg-ink-deep text-parchment/80 flex-shrink-0 flex-col border-r border-gold-500/20">
         {/* Brand header */}
         <div className="h-16 shrink-0 px-5 border-b border-parchment/10 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -447,19 +485,211 @@ export function AdminApp() {
         </div>
       </aside>
 
+      {/* Mobile Slide-Over Drawer */}
+      {isMobileDrawerOpen && (
+        <div
+          className="fixed inset-0 z-50 flex md:hidden bg-ink-deep/70"
+          onClick={() => setIsMobileDrawerOpen(false)}
+        >
+          <aside
+            className="w-72 max-w-[85vw] h-full overflow-y-auto bg-ink-deep text-parchment/85 flex flex-col border-r border-gold-500/25 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="h-14 shrink-0 px-4 border-b border-parchment/10 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-full border border-gold-400/50 bg-gradient-to-br from-crimson-600 to-ink text-gold-200 flex items-center justify-center font-display font-bold text-sm">
+                  M
+                </div>
+                <div>
+                  <span className="font-display font-semibold text-parchment block text-sm leading-none">
+                    {BRAND.name}
+                  </span>
+                  <span className="text-[9px] text-gold-400 font-semibold tracking-[0.18em] uppercase">
+                    {isAdmin ? 'Admin Portal' : 'Staff Portal'}
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsMobileDrawerOpen(false)}
+                className="p-1.5 rounded text-parchment/70 hover:text-parchment hover:bg-white/10 text-sm"
+                aria-label="Close menu"
+              >
+                ✕
+              </button>
+            </div>
+
+            <nav className="p-3 space-y-1.5 flex-1">
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => selectTab('dashboard')}
+                  className={`w-full flex items-center gap-2.5 px-3 py-3 rounded-[3px] text-xs font-medium ${
+                    activeTab === 'dashboard'
+                      ? 'bg-burgundy text-gold-200 font-semibold border border-gold-500/40'
+                      : 'text-parchment/70 hover:bg-white/[0.06]'
+                  }`}
+                >
+                  <LayoutDashboardIcon />
+                  <span>Dashboard</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => selectTab('orders')}
+                className={`w-full flex items-center justify-between px-3 py-3 rounded-[3px] text-xs font-medium ${
+                  activeTab === 'orders'
+                    ? 'bg-burgundy text-gold-200 font-semibold border border-gold-500/40'
+                    : 'text-parchment/70 hover:bg-white/[0.06]'
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <PackageIcon />
+                  <span>Orders & Parcels</span>
+                </div>
+                {pendingCount > 0 && (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] bg-gold-400 text-ink-deep font-bold">
+                    {pendingCount}
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => selectTab('products')}
+                className={`w-full flex items-center justify-between px-3 py-3 rounded-[3px] text-xs font-medium ${
+                  activeTab === 'products'
+                    ? 'bg-burgundy text-gold-200 font-semibold border border-gold-500/40'
+                    : 'text-parchment/70 hover:bg-white/[0.06]'
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <ShoppingBagIcon />
+                  <span>Gift Products</span>
+                </div>
+                <span className="px-1.5 py-0.5 rounded-[2px] text-[10px] bg-black/30 text-gold-300">
+                  {products.length}
+                </span>
+              </button>
+
+              {isAdmin && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => selectTab('customers')}
+                    className={`w-full flex items-center justify-between px-3 py-3 rounded-[3px] text-xs font-medium ${
+                      activeTab === 'customers'
+                        ? 'bg-burgundy text-gold-200 font-semibold border border-gold-500/40'
+                        : 'text-parchment/70 hover:bg-white/[0.06]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <UsersIcon />
+                      <span>Customers</span>
+                    </div>
+                    <span className="px-1.5 py-0.5 rounded-[2px] text-[10px] bg-black/30 text-gold-300">
+                      {customers.length}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => selectTab('employees')}
+                    className={`w-full flex items-center gap-2.5 px-3 py-3 rounded-[3px] text-xs font-medium ${
+                      activeTab === 'employees'
+                        ? 'bg-burgundy text-gold-200 font-semibold border border-gold-500/40'
+                        : 'text-parchment/70 hover:bg-white/[0.06]'
+                    }`}
+                  >
+                    <UsersIcon />
+                    <span>Team & Employees</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => selectTab('settings')}
+                    className={`w-full flex items-center gap-2.5 px-3 py-3 rounded-[3px] text-xs font-medium ${
+                      activeTab === 'settings'
+                        ? 'bg-burgundy text-gold-200 font-semibold border border-gold-500/40'
+                        : 'text-parchment/70 hover:bg-white/[0.06]'
+                    }`}
+                  >
+                    <SettingsIcon />
+                    <span>Store Settings</span>
+                  </button>
+                </>
+              )}
+            </nav>
+
+            <div className="p-3 border-t border-parchment/10 space-y-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsMobileDrawerOpen(false);
+                  setIsPasswordModalOpen(true);
+                  setPwdMsg(null);
+                  setCurrentPwd('');
+                  setNewPwd('');
+                }}
+                className="w-full flex items-center gap-2 px-3 py-2.5 rounded-[3px] text-xs text-gold-300 hover:bg-white/[0.06]"
+              >
+                <SettingsIcon />
+                <span>Change My Password</span>
+              </button>
+
+              <a
+                href="/"
+                className="w-full flex items-center gap-2 px-3 py-2.5 rounded-[3px] text-xs text-parchment/70 hover:bg-white/[0.06]"
+              >
+                <ArrowLeftIcon />
+                <span>Back to Storefront</span>
+              </a>
+
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="w-full flex items-center gap-2 px-3 py-2.5 rounded-[3px] text-xs text-crimson-300 hover:bg-white/[0.06]"
+              >
+                <LogOutIcon />
+                <span>Sign Out</span>
+              </button>
+            </div>
+          </aside>
+        </div>
+      )}
+
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 min-h-0 md:overflow-y-auto">
         {/* Top Navbar */}
-        <header className="h-16 shrink-0 bg-parchment-light border-b border-parchment-line px-6 flex items-center justify-between sticky top-0 z-30 shadow-sm">
-          <div className="flex items-center gap-2">
-            <span className="text-clay text-xs uppercase tracking-[0.16em]">Admin /</span>
+        <header className="h-14 md:h-16 shrink-0 bg-parchment-light border-b border-parchment-line px-4 md:px-6 flex items-center justify-between sticky top-0 z-30 shadow-sm">
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setIsMobileDrawerOpen(true)}
+              className="md:hidden p-2 -ml-1.5 rounded-[3px] text-espresso hover:bg-parchment-deep"
+              aria-label="Open admin menu"
+            >
+              <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
+            <span className="hidden sm:inline text-clay text-xs uppercase tracking-[0.16em]">Admin /</span>
             <h1 className="font-display text-base font-semibold text-espresso capitalize tracking-tight">
               {activeTab}
             </h1>
           </div>
 
-          <div className="flex items-center gap-3">
-            <div className="text-right">
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            <button
+              type="button"
+              onClick={() => loadLiveData()}
+              title="Refresh live data"
+              className="px-2.5 py-1.5 rounded-[3px] border border-parchment-border bg-parchment-50 text-[11px] font-medium text-espresso hover:bg-parchment-deep"
+            >
+              ↻ Sync
+            </button>
+            <div className="text-right hidden sm:block">
               <span className="text-xs font-bold text-espresso block leading-tight">
                 {user.name}
               </span>
@@ -474,7 +704,7 @@ export function AdminApp() {
         </header>
 
         {/* Tab View Container */}
-        <main className="p-6 flex-1">
+        <main className="p-4 pb-24 md:p-6 md:pb-6 flex-1">
           {activeTab === 'dashboard' && isAdmin && (
             <DashboardView
               products={products}
@@ -509,11 +739,18 @@ export function AdminApp() {
               onUpdatePaymentStatus={handleUpdatePaymentStatus}
               selectedOrderModal={selectedOrderModal}
               setSelectedOrderModal={setSelectedOrderModal}
+              initialSearch={orderSearchFilter}
             />
           )}
 
           {activeTab === 'customers' && isAdmin && (
-            <CustomersView customers={customers} />
+            <CustomersView
+              customers={customers}
+              onFilterCustomerOrders={(query) => {
+                setOrderSearchFilter(query);
+                setActiveTab('orders');
+              }}
+            />
           )}
 
           {activeTab === 'employees' && isAdmin && (
@@ -528,6 +765,78 @@ export function AdminApp() {
             />
           )}
         </main>
+
+        {/* Mobile Bottom Tab Bar */}
+        <nav
+          className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-ink-deep border-t border-gold-500/30 px-1 py-1.5 flex items-center justify-around shadow-[0_-8px_24px_rgba(0,0,0,0.28)]"
+          aria-label="Mobile admin navigation"
+        >
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => selectTab('dashboard')}
+              className={`flex flex-col items-center gap-0.5 px-2.5 py-1 rounded text-[10px] font-medium ${
+                activeTab === 'dashboard' ? 'text-gold-300' : 'text-parchment/60'
+              }`}
+            >
+              <LayoutDashboardIcon />
+              <span>Home</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => selectTab('orders')}
+            className={`relative flex flex-col items-center gap-0.5 px-2.5 py-1 rounded text-[10px] font-medium ${
+              activeTab === 'orders' ? 'text-gold-300' : 'text-parchment/60'
+            }`}
+          >
+            <PackageIcon />
+            <span>Orders</span>
+            {pendingCount > 0 && (
+              <span className="absolute -top-0.5 right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-gold-400 text-ink-deep text-[9px] font-bold flex items-center justify-center">
+                {pendingCount}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => selectTab('products')}
+            className={`flex flex-col items-center gap-0.5 px-2.5 py-1 rounded text-[10px] font-medium ${
+              activeTab === 'products' ? 'text-gold-300' : 'text-parchment/60'
+            }`}
+          >
+            <ShoppingBagIcon />
+            <span>Products</span>
+          </button>
+
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => selectTab('customers')}
+              className={`flex flex-col items-center gap-0.5 px-2.5 py-1 rounded text-[10px] font-medium ${
+                activeTab === 'customers' ? 'text-gold-300' : 'text-parchment/60'
+              }`}
+            >
+              <UsersIcon />
+              <span>Customers</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setIsMobileDrawerOpen(true)}
+            className={`flex flex-col items-center gap-0.5 px-2.5 py-1 rounded text-[10px] font-medium ${
+              activeTab === 'employees' || activeTab === 'settings'
+                ? 'text-gold-300'
+                : 'text-parchment/60'
+            }`}
+          >
+            <SettingsIcon />
+            <span>More</span>
+          </button>
+        </nav>
       </div>
 
       {/* Change Own Password Modal (Available to both Admin & Employee) */}

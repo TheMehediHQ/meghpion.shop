@@ -303,9 +303,7 @@ export async function submitOrder(orderPayload: any) {
     const url = getApiUrl('/orders');
     const res = await fetch(url.toString(), {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: getAuthHeaders(true),
       body: JSON.stringify(orderPayload),
     });
     if (!res.ok) {
@@ -371,4 +369,88 @@ export async function updateOrderStatusApi(id: string, payload: { orderStatus?: 
     console.error('Update order status API error:', error);
     throw error;
   }
+}
+
+export async function fetchMyOrdersApi() {
+  const url = getApiUrl('/orders/my');
+  const res = await fetch(url.toString(), {
+    headers: getAuthHeaders(false),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(extractApiError(json, `Failed to load your orders (${res.status})`));
+  }
+  return json.data || [];
+}
+
+export async function fetchCustomersApi() {
+  try {
+    const url = getApiUrl('/auth/customers');
+    const res = await fetch(url.toString(), {
+      headers: getAuthHeaders(false),
+    });
+    if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+    const json = await res.json();
+    return json.data || [];
+  } catch (error) {
+    console.warn('API fetchCustomers failed:', error);
+    return [];
+  }
+}
+
+export async function fetchStoreSettingsApi() {
+  try {
+    const url = getApiUrl('/settings');
+    const res = await fetch(url.toString());
+    if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+    const json = await res.json();
+    return json.data || null;
+  } catch {
+    return null;
+  }
+}
+
+export async function updateStoreSettingsApi(payload: any) {
+  const url = getApiUrl('/settings');
+  const res = await fetch(url.toString(), {
+    method: 'PUT',
+    headers: getAuthHeaders(true),
+    body: JSON.stringify(payload),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(extractApiError(json, `Failed to update settings (${res.status})`));
+  }
+  return json.data;
+}
+
+export async function uploadProductImageApi(imageDataUrl: string): Promise<{
+  url: string;
+  publicId?: string;
+  provider: 'cloudinary' | 'inline-fallback';
+}> {
+  const url = getApiUrl('/upload/image');
+  const res = await fetch(url.toString(), {
+    method: 'POST',
+    headers: getAuthHeaders(true),
+    body: JSON.stringify({ imageDataUrl }),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(extractApiError(json, `Image upload failed (${res.status})`));
+  }
+  return json.data;
+}
+
+export function getProductShareUrl(slug: string): string {
+  const cleanSlug = encodeURIComponent(slug);
+  if (typeof window === 'undefined') {
+    return `/p/${cleanSlug}`;
+  }
+  if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+    const apiBase = getApiBaseUrl();
+    const apiOrigin = apiBase.startsWith('http') ? new URL(apiBase).origin : window.location.origin;
+    return `${apiOrigin}/p/${cleanSlug}`;
+  }
+  return `${window.location.origin}/p/${cleanSlug}`;
 }

@@ -291,17 +291,6 @@ export function AdminApp() {
     }
   };
 
-  const handleResetData = () => {
-    setProducts(INITIAL_PRODUCTS);
-    setOrders(INITIAL_ORDERS);
-    setCustomers(INITIAL_CUSTOMERS);
-    setSettings(INITIAL_SETTINGS);
-    setStoredData('products', INITIAL_PRODUCTS);
-    setStoredData('orders', INITIAL_ORDERS);
-    setStoredData('customers', INITIAL_CUSTOMERS);
-    setStoredData('settings', INITIAL_SETTINGS);
-  };
-
   if (!isClient) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center">
@@ -760,7 +749,6 @@ export function AdminApp() {
             <SettingsView
               settings={settings}
               onSaveSettings={handleSaveSettings}
-              onResetData={handleResetData}
             />
           )}
         </main>

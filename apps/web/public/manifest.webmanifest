@@ -1,0 +1,31 @@
+{
+  "name": "Meghpeon — মেঘপিয়ন | Curated Gift Atelier",
+  "short_name": "Meghpeon",
+  "description": "Artisanal gift boxes, custom hampers, handicrafts, and heartfelt keepsakes delivered across Bangladesh.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F6F1E4",
+  "theme_color": "#3D0C11",
+  "lang": "bn-BD",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

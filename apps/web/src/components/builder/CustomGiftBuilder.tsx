@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { PRODUCT_CATEGORIES } from '@meghpiyon/shared';
+import { fetchProducts } from '../../lib/api';
 
 // Types
 export interface BoxOption {
@@ -18,7 +20,7 @@ export interface ItemOption {
   name: string;
   nameBn: string;
   price: number;
-  category: 'sweets' | 'crafts' | 'scents' | 'keepsakes';
+  category: string;
   description: string;
   image: string;
 }
@@ -186,14 +188,48 @@ const WAX_SEAL_OPTIONS: WaxSealOption[] = [
 export const CustomGiftBuilder: React.FC = () => {
   // Wizard Step: 1 = Box, 2 = Items, 3 = Card & Finishing
   const [currentStep, setCurrentStep] = useState<number>(1);
+  const [itemOptions, setItemOptions] = useState<ItemOption[]>(ITEM_OPTIONS);
+  const [loadingItems, setLoadingItems] = useState<boolean>(true);
 
   // Selections
   const [selectedBox, setSelectedBox] = useState<BoxOption>(BOX_OPTIONS[0]);
-  const [selectedItems, setSelectedItems] = useState<{ [itemId: string]: number }>({
-    'belgian-truffles': 1,
-    'nakshi-diary': 1,
-  });
+  const [selectedItems, setSelectedItems] = useState<{ [itemId: string]: number }>({});
   const [activeCategory, setActiveCategory] = useState<string>('all');
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const apiProducts = await fetchProducts();
+        if (active && Array.isArray(apiProducts) && apiProducts.length > 0) {
+          const mapped: ItemOption[] = apiProducts
+            .filter((p: any) => p.isAvailable !== false && (p.stock === undefined || p.stock > 0))
+            .map((p: any) => ({
+              id: String(p.slug || p._id || p.id),
+              name: String(p.name || 'Gift Item'),
+              nameBn: String(p.nameBn || p.name || 'উপহার'),
+              price: Number(p.discountPrice || p.price) || 0,
+              category: String(p.category || 'others'),
+              description: String(p.shortDescription || p.description || ''),
+              image:
+                (Array.isArray(p.images) && p.images[0]) ||
+                p.image ||
+                'https://images.unsplash.com/photo-1543257580-7269da773bf5?w=500&auto=format&fit=crop&q=75',
+            }));
+          if (mapped.length > 0) {
+            setItemOptions(mapped);
+          }
+        }
+      } catch (err) {
+        console.warn('Failed to load live products for CustomGiftBuilder:', err);
+      } finally {
+        if (active) setLoadingItems(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Step 3 Details
   const [recipientName, setRecipientName] = useState<string>('');
@@ -207,7 +243,7 @@ export const CustomGiftBuilder: React.FC = () => {
 
   // Calculate Subtotal
   const itemsTotal = Object.entries(selectedItems).reduce((sum, [itemId, qty]) => {
-    const item = ITEM_OPTIONS.find((i) => i.id === itemId);
+    const item = itemOptions.find((i) => i.id === itemId);
     return sum + (item ? item.price * qty : 0);
   }, 0);
 
@@ -240,10 +276,29 @@ export const CustomGiftBuilder: React.FC = () => {
   };
 
   // Filter items
+  const availableCategories = Array.from(new Set(itemOptions.map((item) => item.category)));
+  const categoryLabelMap: Record<string, string> = {
+    sweets: 'চকলেট ও মিষ্টি',
+    crafts: 'হস্তশিল্প ও ডায়েরি',
+    scents: 'আতর ও মোমবাতি',
+    keepsakes: 'স্মারক ও ফুল',
+    'gift-boxes': 'গিফট বক্স',
+    handicrafts: 'হস্তশিল্প',
+    customized: 'কাস্টমাইজড',
+    ...Object.fromEntries(PRODUCT_CATEGORIES.map((c) => [c.id, c.nameBn])),
+  };
+  const categoryTabs = [
+    { id: 'all', label: 'সব আইটেম' },
+    ...availableCategories.map((catId) => ({
+      id: catId,
+      label: categoryLabelMap[catId] || catId,
+    })),
+  ];
+
   const displayedItems =
     activeCategory === 'all'
-      ? ITEM_OPTIONS
-      : ITEM_OPTIONS.filter((item) => item.category === activeCategory);
+      ? itemOptions
+      : itemOptions.filter((item) => item.category === activeCategory);
 
   // Handle Proceed to Checkout
   const handleCheckout = () => {
@@ -251,7 +306,7 @@ export const CustomGiftBuilder: React.FC = () => {
       type: 'custom_hamper',
       box: selectedBox,
       items: Object.entries(selectedItems).map(([id, qty]) => ({
-        item: ITEM_OPTIONS.find((i) => i.id === id),
+        item: itemOptions.find((i) => i.id === id),
         quantity: qty,
       })),
       recipientName,
@@ -493,13 +548,7 @@ export const CustomGiftBuilder: React.FC = () => {
 
                 {/* Category Filter Pills */}
                 <div className="flex flex-wrap gap-2 border-b border-[#E3D8C3] pb-3">
-                  {[
-                    { id: 'all', label: 'সব আইটেম' },
-                    { id: 'sweets', label: 'চকলেট ও মিষ্টি' },
-                    { id: 'crafts', label: 'হস্তশিল্প ও ডায়েরি' },
-                    { id: 'scents', label: 'আতর ও মোমবাতি' },
-                    { id: 'keepsakes', label: 'স্মারক ও ফুল' },
-                  ].map((cat) => (
+                  {categoryTabs.map((cat) => (
                     <button
                       key={cat.id}
                       type="button"
@@ -516,6 +565,11 @@ export const CustomGiftBuilder: React.FC = () => {
                 </div>
 
                 {/* Items Grid */}
+                {loadingItems && (
+                  <p className="font-bengali text-xs text-[#8A6F5A]">
+                    উপহার সামগ্রী লোড হচ্ছে...
+                  </p>
+                )}
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
                   {displayedItems.map((item) => {
                     const quantity = selectedItems[item.id] || 0;
@@ -841,7 +895,7 @@ export const CustomGiftBuilder: React.FC = () => {
                 ) : (
                   <div className="max-h-48 space-y-2 overflow-y-auto pr-1 text-xs">
                     {Object.entries(selectedItems).map(([id, qty]) => {
-                      const item = ITEM_OPTIONS.find((i) => i.id === id);
+                      const item = itemOptions.find((i) => i.id === id);
                       if (!item) return null;
 
                       return (

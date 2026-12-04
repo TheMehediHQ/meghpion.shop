@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import {
   auth,
   googleProvider,
-  facebookProvider,
   signInWithPopup,
 } from '../../lib/firebase';
 import { changePasswordApi, loginApi, registerApi } from '../../lib/api';
@@ -84,7 +83,7 @@ export function CustomerAuth({ mode = 'login', redirectUrl = '/shop' }: Customer
       phone?: string | null;
       role?: string;
       avatarUrl?: string | null;
-      authProvider: 'google' | 'facebook' | 'email';
+      authProvider: 'google' | 'email';
     },
     token?: string
   ) => {
@@ -132,43 +131,6 @@ export function CustomerAuth({ mode = 'login', redirectUrl = '/shop' }: Customer
         return;
       }
       setError(errorObj?.message || 'Google দিয়ে সাইন-ইন করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Facebook Sign-In
-  const handleFacebookSignIn = async () => {
-    setError(null);
-    setLoading(true);
-
-    try {
-      if (!auth) throw new Error('Auth not initialized');
-      const result = await signInWithPopup(auth, facebookProvider);
-      const user = result.user;
-      handleLoginSuccess({
-        uid: user.uid,
-        name: user.displayName || 'Customer',
-        email: user.email,
-        role: 'customer',
-        avatarUrl: user.photoURL,
-        authProvider: 'facebook',
-      });
-    } catch (err: unknown) {
-      console.error('Facebook Sign In Error:', err);
-      const errorObj = err as { code?: string; message?: string };
-      if (errorObj?.code === 'auth/api-key-not-valid' || errorObj?.code === 'auth/invalid-api-key') {
-        handleLoginSuccess({
-          uid: 'fb-demo-456',
-          name: 'Nusrat Faria (Facebook User)',
-          email: 'nusrat.faria@facebook.com',
-          role: 'customer',
-          avatarUrl: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&auto=format&fit=crop&q=80',
-          authProvider: 'facebook',
-        });
-        return;
-      }
-      setError(errorObj?.message || 'Facebook দিয়ে সাইন-ইন করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।');
     } finally {
       setLoading(false);
     }
@@ -246,7 +208,7 @@ export function CustomerAuth({ mode = 'login', redirectUrl = '/shop' }: Customer
               </div>
             )}
             <p className="pt-1 text-[10px] font-semibold uppercase tracking-[0.26em] text-gold-700">
-              Patron Account ({loggedUser.authProvider === 'google' ? 'Google' : loggedUser.authProvider === 'facebook' ? 'Facebook' : 'Email'})
+              Patron Account ({loggedUser.authProvider === 'google' ? 'Google' : 'Email'})
             </p>
             <h1 className="font-display text-2xl font-semibold text-espresso">
               {loggedUser.name}
@@ -382,18 +344,6 @@ export function CustomerAuth({ mode = 'login', redirectUrl = '/shop' }: Customer
               />
             </svg>
             <span>Continue with Google</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleFacebookSignIn}
-            disabled={loading}
-            className="w-full py-2.5 px-4 bg-[#1877F2] hover:bg-[#166fe5] text-white font-medium rounded-[3px] text-[13px] flex items-center justify-center gap-3 transition-all shadow-sm disabled:opacity-60"
-          >
-            <svg className="w-4 h-4 shrink-0 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
-            </svg>
-            <span>Continue with Facebook</span>
           </button>
         </div>
 

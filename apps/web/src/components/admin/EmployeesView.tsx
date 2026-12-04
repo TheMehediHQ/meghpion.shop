@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { createStaffApi, deleteStaffApi, fetchStaffApi, resetStaffPasswordApi } from '../../lib/api';
 import { PlusIcon, TrashIcon } from './icons';
 import { AdminModal } from './AdminModal';
+import { ConfirmDialog } from './ConfirmDialog';
 
 interface StaffMember {
   id: string;
@@ -26,6 +27,8 @@ export function EmployeesView({ currentUserId }: EmployeesViewProps) {
   const [resetTarget, setResetTarget] = useState<StaffMember | null>(null);
   const [resetPasswordVal, setResetPasswordVal] = useState('');
   const [resetSuccessMsg, setResetSuccessMsg] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<StaffMember | null>(null);
+  const [deletingStaff, setDeletingStaff] = useState(false);
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -77,13 +80,19 @@ export function EmployeesView({ currentUserId }: EmployeesViewProps) {
     }
   };
 
-  const handleDelete = async (member: StaffMember) => {
-    if (!confirm(`Remove "${member.name}" (${member.role}) from staff?`)) return;
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeletingStaff(true);
+    setError(null);
     try {
-      await deleteStaffApi(member.id);
-      setStaff((prev) => prev.filter((s) => s.id !== member.id));
+      await deleteStaffApi(deleteTarget.id);
+      setStaff((prev) => prev.filter((s) => s.id !== deleteTarget.id));
+      setDeleteTarget(null);
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : 'Failed to remove staff member');
+      setError(err instanceof Error ? err.message : 'Failed to remove staff member');
+      setDeleteTarget(null);
+    } finally {
+      setDeletingStaff(false);
     }
   };
 
@@ -171,7 +180,7 @@ export function EmployeesView({ currentUserId }: EmployeesViewProps) {
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleDelete(member)}
+                      onClick={() => setDeleteTarget(member)}
                       title="Remove Staff"
                       className="p-2 rounded-[3px] border border-crimson-200 bg-crimson-50 text-crimson-700"
                     >
@@ -258,7 +267,7 @@ export function EmployeesView({ currentUserId }: EmployeesViewProps) {
                             Reset Password
                           </button>
                           <button
-                            onClick={() => handleDelete(member)}
+                            onClick={() => setDeleteTarget(member)}
                             title="Remove Staff"
                             className="p-1.5 rounded-[3px] hover:bg-crimson-50 text-clay hover:text-crimson-700 transition-colors"
                           >
@@ -441,6 +450,17 @@ export function EmployeesView({ currentUserId }: EmployeesViewProps) {
             </form>
         </div>
       </AdminModal>
+
+      <ConfirmDialog
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleConfirmDelete}
+        title="Remove Staff Member"
+        description={`Remove "${deleteTarget?.name || ''}" (${deleteTarget?.role || ''}) from the Admin & Staff team? They will lose portal access immediately.`}
+        confirmLabel="Remove Staff"
+        tone="danger"
+        busy={deletingStaff}
+      />
     </div>
   );
 }

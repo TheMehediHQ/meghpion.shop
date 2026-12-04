@@ -195,6 +195,11 @@ export const CustomGiftBuilder: React.FC = () => {
   const [selectedBox, setSelectedBox] = useState<BoxOption>(BOX_OPTIONS[0]);
   const [selectedItems, setSelectedItems] = useState<{ [itemId: string]: number }>({});
   const [activeCategory, setActiveCategory] = useState<string>('all');
+  const [builderNotice, setBuilderNotice] = useState<string | null>(null);
+
+  const showNotice = (msg: string) => {
+    setBuilderNotice(msg);
+  };
 
   useEffect(() => {
     let active = true;
@@ -252,9 +257,12 @@ export const CustomGiftBuilder: React.FC = () => {
   // Add Item
   const handleAddItem = (itemId: string) => {
     if (totalItemCount >= selectedBox.capacity) {
-      alert(`এই বক্সে সর্বোচ্চ ${selectedBox.capacity}টি আইটেম রাখা সম্ভব। আরও জিনিস যোগ করতে বক্স পরিবর্তন করুন অথবা কিছু আইটেম কমান।`);
+      showNotice(
+        `এই বক্সে সর্বোচ্চ ${selectedBox.capacity}টি আইটেম রাখা সম্ভব। আরও জিনিস যোগ করতে বক্স পরিবর্তন করুন অথবা কিছু আইটেম কমান।`
+      );
       return;
     }
+    setBuilderNotice(null);
     setSelectedItems((prev) => ({
       ...prev,
       [itemId]: (prev[itemId] || 0) + 1,
@@ -643,6 +651,21 @@ export const CustomGiftBuilder: React.FC = () => {
                   })}
                 </div>
 
+                {/* Notice Banner (replaces native alert) */}
+                {builderNotice && (
+                  <div className="flex items-start justify-between gap-3 rounded-[4px] border border-amber-300 bg-amber-50 px-4 py-3 text-xs font-bengali text-[#3D0C11] shadow-sm">
+                    <span>⚠️ {builderNotice}</span>
+                    <button
+                      type="button"
+                      onClick={() => setBuilderNotice(null)}
+                      className="shrink-0 font-bold text-[#8A6F5A] hover:text-[#2B1B17]"
+                      aria-label="Dismiss notice"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                )}
+
                 {/* Navigation Buttons */}
                 <div className="mt-8 flex items-center justify-between border-t border-[#E3D8C3] pt-5">
                   <button
@@ -657,9 +680,10 @@ export const CustomGiftBuilder: React.FC = () => {
                     type="button"
                     onClick={() => {
                       if (totalItemCount === 0) {
-                        alert('অনুগ্রহ করে বক্সে অন্তত ১টি উপহার সামগ্রী যোগ করুন।');
+                        showNotice('অনুগ্রহ করে বক্সে অন্তত ১টি উপহার সামগ্রী যোগ করুন।');
                         return;
                       }
+                      setBuilderNotice(null);
                       setCurrentStep(3);
                     }}
                     className="inline-flex items-center gap-2 rounded-[4px] bg-[#3D0C11] px-7 py-3 font-bengali text-sm font-medium text-[#F6F1E4] shadow-md transition-colors hover:bg-[#2A070B]"

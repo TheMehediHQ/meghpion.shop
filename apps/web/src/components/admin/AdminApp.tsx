@@ -300,7 +300,6 @@ export function AdminApp() {
     setStoredData('orders', INITIAL_ORDERS);
     setStoredData('customers', INITIAL_CUSTOMERS);
     setStoredData('settings', INITIAL_SETTINGS);
-    alert('Demo data has been restored to default.');
   };
 
   if (!isClient) {

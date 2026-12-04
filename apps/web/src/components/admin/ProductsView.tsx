@@ -3,6 +3,7 @@ import type { AdminProduct } from './mockData';
 import { PRODUCT_CATEGORIES } from '@meghpiyon/shared';
 import { PlusIcon, SearchIcon, EditIcon, TrashIcon } from './icons';
 import { AdminModal } from './AdminModal';
+import { ConfirmDialog } from './ConfirmDialog';
 import { getProductShareUrl, uploadProductImageApi } from '../../lib/api';
 
 const DEFAULT_PRODUCT_IMAGE =
@@ -80,6 +81,8 @@ export function ProductsView({
   const [imageError, setImageError] = useState<string | null>(null);
   const [uploadedInfo, setUploadedInfo] = useState<string | null>(null);
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<AdminProduct | null>(null);
+  const [shareFallbackUrl, setShareFallbackUrl] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Form states
@@ -166,7 +169,7 @@ export function ProductsView({
       setCopiedSlug(slug);
       setTimeout(() => setCopiedSlug((curr) => (curr === slug ? null : curr)), 2000);
     } catch {
-      prompt('Copy share link for Facebook / WhatsApp:', shareUrl);
+      setShareFallbackUrl(shareUrl);
     }
   };
 
@@ -379,11 +382,7 @@ export function ProductsView({
                   {canDelete && (
                     <button
                       type="button"
-                      onClick={() => {
-                        if (confirm(`Are you sure you want to delete "${prod.name}"?`)) {
-                          onDeleteProduct(prod.id);
-                        }
-                      }}
+                      onClick={() => setDeleteTarget(prod)}
                       title="Delete Product"
                       className="p-2 rounded-[3px] border border-crimson-200 bg-crimson-50 text-crimson-700"
                     >
@@ -509,11 +508,7 @@ export function ProductsView({
                         </button>
                         {canDelete && (
                           <button
-                            onClick={() => {
-                              if (confirm(`Are you sure you want to delete "${prod.name}"?`)) {
-                                onDeleteProduct(prod.id);
-                              }
-                            }}
+                            onClick={() => setDeleteTarget(prod)}
                             title="Delete Product"
                             className="p-1.5 rounded-[3px] hover:bg-crimson-50 text-clay hover:text-crimson-700 transition-colors"
                           >
@@ -767,6 +762,50 @@ export function ProductsView({
                 </button>
               </div>
             </form>
+      </AdminModal>
+
+      <ConfirmDialog
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={() => {
+          if (deleteTarget) {
+            onDeleteProduct(deleteTarget.id);
+          }
+          setDeleteTarget(null);
+        }}
+        title="Delete Gift Product"
+        description={`Are you sure you want to permanently remove "${deleteTarget?.name || ''}" from your catalog? This action cannot be undone.`}
+        confirmLabel="Delete Product"
+        tone="danger"
+      />
+
+      <AdminModal
+        isOpen={Boolean(shareFallbackUrl)}
+        onClose={() => setShareFallbackUrl(null)}
+        title="Share Product Link"
+        maxWidthClass="max-w-md"
+      >
+        <div className="space-y-3 text-xs">
+          <p className="text-clay">
+            Copy this link to share the product with Facebook / WhatsApp preview:
+          </p>
+          <input
+            type="text"
+            readOnly
+            value={shareFallbackUrl || ''}
+            onFocus={(e) => e.currentTarget.select()}
+            className="w-full px-3 py-2 bg-parchment-50 border border-parchment-border rounded-[3px] text-espresso font-mono text-[11px]"
+          />
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => setShareFallbackUrl(null)}
+              className="px-4 py-2 bg-ink text-parchment rounded-[3px] font-semibold"
+            >
+              Done
+            </button>
+          </div>
+        </div>
       </AdminModal>
     </div>
   );

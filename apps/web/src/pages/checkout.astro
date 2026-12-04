@@ -231,6 +231,8 @@ import { BRAND, BD_DIVISIONS } from '@meghpiyon/shared';
             </div>
           </div>
 
+          <div id="checkoutErrorBanner" class="hidden rounded-[4px] border border-crimson-300 bg-crimson-50 p-3.5 text-xs font-bengali text-crimson-800"></div>
+
           <button
             type="submit"
             id="placeOrderBtn"
@@ -411,12 +413,30 @@ import { BRAND, BD_DIVISIONS } from '@meghpiyon/shared';
       });
     });
 
+    const checkoutErrorBanner = document.getElementById('checkoutErrorBanner');
+
+    function showCheckoutError(msg: string) {
+      if (checkoutErrorBanner) {
+        checkoutErrorBanner.textContent = msg;
+        checkoutErrorBanner.classList.remove('hidden');
+        checkoutErrorBanner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+
+    function clearCheckoutError() {
+      if (checkoutErrorBanner) {
+        checkoutErrorBanner.textContent = '';
+        checkoutErrorBanner.classList.add('hidden');
+      }
+    }
+
     if (checkoutForm) {
       checkoutForm.addEventListener('submit', async (e) => {
         e.preventDefault();
+        clearCheckoutError();
         const active = getActiveCheckoutSource();
         if (active.source === 'empty') {
-          alert('অনুগ্রহ করে প্রথমে শপ থেকে অন্তত একটি উপহার ব্যাগে যোগ করুন।');
+          showCheckoutError('অনুগ্রহ করে প্রথমে শপ থেকে অন্তত একটি উপহার ব্যাগে যোগ করুন।');
           return;
         }
 
@@ -506,7 +526,7 @@ import { BRAND, BD_DIVISIONS } from '@meghpiyon/shared';
 
           window.location.href = `/track-order?order=${encodeURIComponent(orderNumber)}`;
         } catch (err: any) {
-          alert('ত্রুটি: ' + (err?.message || 'অর্ডার করতে সমস্যা হয়েছে।'));
+          showCheckoutError(err?.message || 'অর্ডার করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।');
           placeOrderBtn.disabled = false;
           placeOrderBtn.innerHTML = originalText;
         }

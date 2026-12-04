@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import type { StoreSettings } from './mockData';
 import { CheckCircleIcon } from './icons';
+import { ConfirmDialog } from './ConfirmDialog';
 
 interface SettingsViewProps {
   settings: StoreSettings;
@@ -11,6 +12,8 @@ interface SettingsViewProps {
 export function SettingsView({ settings, onSaveSettings, onResetData }: SettingsViewProps) {
   const [formData, setFormData] = useState<StoreSettings>({ ...settings });
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
+  const [resetNotice, setResetNotice] = useState(false);
 
   useEffect(() => {
     setFormData({ ...settings });
@@ -163,17 +166,34 @@ export function SettingsView({ settings, onSaveSettings, onResetData }: Settings
         <p className="text-xs text-clay">
           Reset all products, orders, and customer demo data back to default sample records.
         </p>
+        {resetNotice && (
+          <div className="p-3 bg-gold-50 border border-gold-500/50 rounded-[3px] text-xs text-espresso flex items-center gap-2">
+            <CheckCircleIcon /> Demo data has been restored to default.
+          </div>
+        )}
         <button
-          onClick={() => {
-            if (confirm('Are you sure you want to reset all data back to original demo values?')) {
-              onResetData();
-            }
-          }}
+          type="button"
+          onClick={() => setIsResetConfirmOpen(true)}
           className="px-4 py-2 border border-crimson-300 text-crimson-700 hover:bg-crimson-50 rounded-[3px] text-xs font-semibold transition-colors"
         >
           Reset Demo Database
         </button>
       </div>
+
+      <ConfirmDialog
+        isOpen={isResetConfirmOpen}
+        onClose={() => setIsResetConfirmOpen(false)}
+        onConfirm={() => {
+          onResetData();
+          setIsResetConfirmOpen(false);
+          setResetNotice(true);
+          setTimeout(() => setResetNotice(false), 3500);
+        }}
+        title="Reset Demo Data"
+        description="Are you sure you want to reset all local products, orders, and settings back to original demo values?"
+        confirmLabel="Yes, Reset Data"
+        tone="danger"
+      />
     </div>
   );
 }
